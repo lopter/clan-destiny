@@ -165,19 +165,21 @@ in
                       # of waiting for that process to be healthy and then
                       # start nginx.
                       command = pkgs.writeShellScript "wait-for-certificates-and-start-nginx" ''
-                        domains=(${lib.concatStringsSep " " (map lib.escapeShellArg certbotDomains)})
-                        status=0
-                        for each in "''${domains[@]}" ; do
-                          if [ ! -f "/var/lib/nginx/certs/$each/chain.pem" ] || [ ! -f "/var/lib/nginx/certs/$each/key.pem" ]; then
-                            printf >&2 "Missing certificate for: %s.\n" "$each"
-                            status=1
+                        domains=(${lib.concatMapStringsSep " " lib.escapeShellArg certbotDomains})
+                        while : ; do
+                          status=0
+                          for each in "''${domains[@]}" ; do
+                            if [ ! -f "/var/lib/nginx/certs/$each/chain.pem" ] || [ ! -f "/var/lib/nginx/certs/$each/key.pem" ]; then
+                              printf >&2 "Missing certificate for: %s.\n" "$each"
+                              status=1
+                            fi
+                          done
+                          if [ $status -eq 0 ] ; then
+                            break
                           fi
+                          printf >&2 "Cannot start Nginx due to missing certificates, waiting 5s before trying again.\n"
+                          sleep 5
                         done
-
-                        if [ $status -ne 0 ] ; then
-                          printf >&2 "Cannot start Nginx due to missing certificates.\n"
-                          exit $status
-                        fi
 
                         exec runas nginx ${nginx}/bin/nginx -c ${nginxConfig}
                       '';
