@@ -7,7 +7,7 @@
   ...
 }:
 let
-  inherit (self.inputs) destiny-config home-manager;
+  inherit (self.inputs) destiny-config destiny-core home-manager;
   inherit (config.clan-destiny.typed-tags) knownHosts interfacesByRole;
 
   hostName = config.networking.hostName;
@@ -63,6 +63,8 @@ in
       networking.targetHost = "root@${hostDetails.endPoint}";
       settings.state-version.enable = true;
     };
+
+    nixpkgs.overlays = import (destiny-core + "/third_party/overlays.nix");
 
     i18n.defaultLocale = "en_US.UTF-8";
 
