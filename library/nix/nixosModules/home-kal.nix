@@ -389,6 +389,10 @@ in
                   ];
                   definedAliases = [ alias ];
                 };
+                repologyIcon = builtins.fetchurl {
+                  url = "https://raw.githubusercontent.com/repology/repology-logo/master/repology-logo.svg";
+                  sha256 = "1e4V7fju01ZsDYAgXF8pQbWtjjxuMXfCCQmzA/LUhAk=";
+                };
               in
               {
                 Amazon = {
@@ -576,6 +580,16 @@ in
                     "pp"
                     "pypi"
                   ];
+                };
+                "Repology (Projects)" = {
+                  urls = [ { template = "https://repology.org/projects/?search={searchTerms}"; } ];
+                  icon = repologyIcon;
+                  definedAliases = [ "p" "pp" ];
+                };
+                "Repology (Maintainers)" = {
+                  urls = [ { template = "https://repology.org/maintainers/?search={searchTerms}"; } ];
+                  icon = repologyIcon;
+                  definedAliases = [ "pm" ];
                 };
                 "RFC" = {
                   urls = [ { template = "https://datatracker.ietf.org/doc/html/rfc{searchTerms}"; } ];
