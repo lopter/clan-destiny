@@ -18,6 +18,7 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.enable = !enableSecureBoot;
   boot.lanzaboote.enable = enableSecureBoot;
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
   clan-destiny = {
     usergroups.createNormalUsers = familyUserNames;

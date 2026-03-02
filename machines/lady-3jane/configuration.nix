@@ -35,7 +35,7 @@ in
       servers = {
         wks-sfo-wintermute = {
           sshHostname = knownHosts.wks-sfo-wintermute.endPoint;
-          systems = [ "x86_64-linux" ];
+          systems = [ "aarch64-linux" "x86_64-linux" ];
           supportedFeatures = [ "nixos-test" "benchmark" "big-parallel" "kvm" ];
           maxJobs = 32;
         };
