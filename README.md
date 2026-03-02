@@ -25,6 +25,18 @@ This repository depends on two other repositories I own:
 
 By overriding the `destiny-config` input with your own it should be possible to take a dependency on `clan-destiny`, and reuse and/or share modules in this repository.
 
+Those three repositories have similarities in their folder layout:
+
+- `library` → code organised by language, for example :
+  - `python` → python projects
+    - `toolbelt` → the toolbelt python package and project
+  - `nix` → nix code
+    - `nixosModules` → modules used in NixOS configurations
+      - `home-kal.nix` → contains my home-manager configuration for `kal`
+      - `shared.nix` → applied to all machines and imports all other modules
+  - `rust` → rust projects
+- `machines` → contains one folder per fqdn with host-specific NixOS modules
+
 [destiny-core]: https://github.com/lopter/destiny-core
 [destiny-config]: https://github.com/lopter/destiny-config
 
