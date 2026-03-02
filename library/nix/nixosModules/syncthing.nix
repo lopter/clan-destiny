@@ -3,6 +3,7 @@ let
   inherit (self.inputs.destiny-config.lib) popAddresses usergroups;
   inherit (config.networking) hostName domain;
   inherit (pkgs.stdenv.hostPlatform) system;
+  inherit (config.clan-destiny.typed-tags) addrsByInterface;
   inherit (self.packages.${system})
     nginxWithPamSupport
     syncthing-init-ignore-service
@@ -73,6 +74,14 @@ in
         records have to be set.
       '';
       default = null;
+    };
+    guiListenAddr = mkOption {
+      type = types.nonEmptyStr;
+      description = ''
+        The web interfaces for the syncthing instances will be hosted at
+        ${guiVirtualHost} and bound at this address on port 80.
+      '';
+      default = (builtins.head (addrsByInterface.tailscale0 or [ { v4 = "0.0.0.0"; } ])).v4;
     };
   };
 
@@ -348,6 +357,12 @@ in
         };
       in
       {
+        listen = [
+          {
+            addr = cfg.guiListenAddr;
+            port = 80;
+          }
+        ];
         extraConfig = ''
           ${lib.concatMapStringsSep "\n" (addr: "allow ${addr.v4};") popAddresses}
           deny all;
