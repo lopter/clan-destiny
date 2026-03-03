@@ -35,6 +35,18 @@ in
       type = with lib.types; nonEmptyListOf nonEmptyStr;
       description = "Name of the http virtual host for the cache.";
     };
+    listen = lib.mkOption {
+      type = with lib.types; listOf attrs;
+      default = [ ];
+      description = ''
+        Listen addresses for the proxy cache virtual hosts.
+
+        When left empty the NixOS nginx module defaults apply (wildcard
+        addresses).  Set this to include specific listen addresses so that
+        the proxy cache virtual hosts compete in server_name resolution
+        against other virtual hosts bound to those same addresses.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -55,6 +67,7 @@ in
       '';
 
       virtualHosts = lib.genAttrs cfg.serverNames (name: {
+        listen = lib.mkIf (cfg.listen != [ ]) cfg.listen;
         extraConfig = ''
           # Using a variable for the upstream endpoint to ensure that it is
           # resolved at runtime as opposed to once when the config file is loaded
