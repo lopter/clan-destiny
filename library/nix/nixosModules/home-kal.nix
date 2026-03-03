@@ -653,6 +653,7 @@ in
         ignores = [
           # directories
           "**/debug/"
+          "**/.claude/"
           "**/.devenv/"
           "**/.direnv/"
           "**/*.egg-info/"
