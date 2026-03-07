@@ -50,6 +50,10 @@
 
     nixos-hardware.url = "github:NixOS/nixos-hardware";
 
+    nixos-t2-iso.url = "github:t2linux/nixos-t2-iso";
+    nixos-t2-iso.inputs.nixpkgs.follows = "nixpkgs";
+    nixos-t2-iso.inputs.nixos-hardware.follows = "nixos-hardware";
+
     plasma-manager = {
       url = "github:nix-community/plasma-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -129,6 +133,7 @@
                 "nsrv-cdg-jellicent"
                 "nsrv-cfr-scylla"
                 "rpi-cdg-hass"
+                "wks-sfo-quark"
                 "wks-sfo-wintermute"
               ];
               mkMachine =
@@ -179,9 +184,9 @@
             };
         };
 
-        # Generate some custom installer for us outside of the clan logic,
+        # Generate custom installers for us outside of the clan logic,
         # this is useful for rescue, and disaster recovery operations:
-        flake.nixosConfigurations.nixos-installer-x86_64-linux = withSystem "x86_64-linux" (
+        flake.nixosConfigurations = withSystem "x86_64-linux" (
           { inputs', ... }:
           let
             emptyModule = { };
@@ -210,7 +215,6 @@
                   destiny-core'.chroot-enter
                   destiny-core'.mount-mnt
                 ];
-                networking.hostName = "clan-destiny-rescue";
                 services.tailscale.enable = true;
                 systemd.services.sshd.wantedBy = pkgs.lib.mkForce [ "multi-user.target" ];
                 time.timeZone = "UTC";
@@ -219,9 +223,6 @@
                   + "if you want to remotely access the installer."
                 );
               };
-          in
-          lib.nixosSystem {
-            system = "x86_64-linux";
             specialArgs = {
               inherit
                 inputs
@@ -230,7 +231,7 @@
                 lib
                 ;
             };
-            modules = [
+            baseModules = [
               "${inputs.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
 
               installerModule
@@ -239,9 +240,30 @@
               self.nixosModules.base-pkgs
               self.nixosModules.linux
               self.nixosModules.nix-settings
-              self.nixosModules.r8125 # trifle-nebula
               self.nixosModules.ssh
               self.nixosModules.typed-tags
+            ];
+            mkInstaller =
+              extraModules:
+              lib.nixosSystem {
+                system = "x86_64-linux";
+                inherit specialArgs;
+                modules = baseModules ++ extraModules;
+              };
+          in
+          {
+            nixos-installer-x86_64-linux = mkInstaller [
+              { networking.hostName = "clan-destiny-rescue"; }
+              self.nixosModules.r8125 # trifle-nebula
+            ];
+            nixos-installer-t2-x86_64-linux = mkInstaller [
+              { networking.hostName = "clan-destiny-rescue-t2"; }
+              inputs.nixos-hardware.nixosModules.apple-t2
+              {
+                hardware.apple-t2.firmware.enable = true;
+                nixpkgs.config.allowUnfreePredicate =
+                  pkg: builtins.elem (lib.getName pkg) [ "brcm-firmware" "brcm-firmware-sonoma-zstd" ];
+              }
             ];
           }
         );
