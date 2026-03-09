@@ -18,6 +18,7 @@ in
     nixos-hardware.nixosModules.lenovo-thinkpad-t480s
 
     self.nixosModules.home-kal
+    self.nixosModules.home-kal-linux
   ];
 
   nixpkgs.hostPlatform = lib.mkForce "x86_64-linux";

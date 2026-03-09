@@ -10,6 +10,7 @@ in
 {
   imports = [
     self.nixosModules.home-kal
+    self.nixosModules.home-kal-linux
   ];
 
   boot.loader.efi.canTouchEfiVariables = true;

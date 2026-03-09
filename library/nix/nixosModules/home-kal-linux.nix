@@ -1,0 +1,530 @@
+{
+  config,
+  lib,
+  pkgs,
+  self,
+  ...
+}:
+let
+  inherit (self.inputs)
+    catppuccin
+    clan-core
+    destiny-core
+    nixos-t2-iso
+    plasma-manager
+    ;
+  inherit (config.lib.clan-destiny) ports usergroups;
+  inherit (pkgs.stdenv.hostPlatform) system;
+  inherit (config.networking) hostName;
+
+  user = "kal";
+in
+{
+  imports = [
+    catppuccin.nixosModules.catppuccin
+
+    self.nixosModules.fonts
+    self.nixosModules.kde
+  ];
+
+  clan-destiny = {
+    nixpkgs.insecurePackages = [
+      "qtwebengine"
+    ];
+  };
+
+  # If manpages are installed then build the index
+  # so that `man -k` and `apropos` work:
+  documentation.man.generateCaches = config.documentation.man.enable;
+
+  home-manager.sharedModules = [
+    catppuccin.homeModules.catppuccin
+    plasma-manager.homeModules.plasma-manager
+  ];
+
+  home-manager.users."${user}" =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      home.packages =
+        with pkgs;
+        [
+          distrobox
+          easytag
+          gnucash
+          grim
+          imagemagick
+          inkscape
+          kdePackages.krdc
+          libreoffice-qt
+          mercurial
+          mindforger
+          moonlight-qt
+          ncmpcpp
+          okteta
+          (pass.override { waylandSupport = true; })
+          picard
+          signal-desktop
+          slurp
+          tidal-hifi
+          ungoogled-chromium
+          unoconv
+          unzip
+          (vault.overrideAttrs (_prev: {
+            doCheck = false;
+          }))
+          wl-clipboard
+          zeal
+          zotero
+        ]
+        ++ (with plasma-manager.packages.${system}; [
+          rc2nix
+        ])
+        ++ (with clan-core.packages.${system}; [
+          clan-cli
+        ])
+        ++ (with destiny-core.packages.${system}; [
+          toolbelt
+        ])
+        ++ [
+          (pkgs.callPackage "${nixos-t2-iso}/nix/pkgs/firmware-script.nix" { })
+        ];
+
+      programs.konsole = {
+        enable = true;
+        defaultProfile = "Catppuccin";
+        profiles.Catppuccin = {
+          font.name = "Inconsolata";
+          font.size = 13;
+          colorScheme = "Catppuccin-Late";
+          extraConfig.Scrolling.HistorySize = lib.mkDefault 10000;
+        };
+      };
+
+      programs.plasma = { # {{{
+        enable = true;
+
+        #
+        # Some high-level settings:
+        #
+        workspace = {
+          clickItemTo = "open"; # If you liked the click-to-open default from plasma 5
+          lookAndFeel = "org.kde.breeze.desktop";
+          cursor = {
+            theme = "Bibata-Modern-Ice";
+            size = 32;
+          };
+          iconTheme = "breeze";
+          # wallpaperPlainColor = "0,0,0,0";
+          wallpaper = "/stash/home/kal/cu/wp/banksy-tv-heads.jpg";
+        };
+
+        hotkeys.commands."launch-konsole" = {
+          name = "Launch Konsole";
+          key = "Meta+Space";
+          command = "konsole";
+        };
+
+        fonts = {
+          general = {
+            family = "JetBrains Mono";
+            pointSize = 13;
+          };
+          fixedWidth = {
+            family = "Inconsolata";
+            pointSize = 13;
+          };
+        };
+
+        input.keyboard = {
+          repeatDelay = 180; # delay in ms
+          repeatRate = 60; # repeat per sec
+          options = [
+            "compose:ralt"
+            "compose:rwin"
+            "caps:escape"
+          ];
+        };
+
+        panels = [
+          # {{{
+          # Windows-like panel at the bottom
+          {
+            location = "bottom";
+            screen = "all";
+            widgets = [
+              {
+                kickoff = {
+                  sortAlphabetically = true;
+                  icon = "nix-snowflake-white";
+                };
+              }
+
+              {
+                iconTasks = {
+                  launchers = [
+                  ];
+                };
+              }
+
+              "org.kde.plasma.marginsseparator"
+              {
+                digitalClock = {
+                  calendar.firstDayOfWeek = "sunday";
+                  time.format = "24h";
+                  timeZone = {
+                    format = "offset";
+                    selected = [
+                      "America/Los_Angeles"
+                      "America/New_York"
+                      "Europe/Paris"
+                      "UTC"
+                    ];
+                  };
+                };
+              }
+              {
+                systemTray.items = {
+                  shown = [
+                    "org.kde.plasma.battery"
+                    "org.kde.plasma.bluetooth"
+                    "org.kde.plasma.networkmanagement"
+                    "org.kde.plasma.volume"
+                  ];
+                  hidden = [
+                  ];
+                };
+              }
+            ];
+            hiding = "autohide";
+          }
+          # Application name, Global menu and Song information and playback controls at the top
+          {
+            location = "top";
+            screen = "all";
+            height = 26;
+            widgets = [
+              {
+                applicationTitleBar = {
+                  behavior = {
+                    activeTaskSource = "activeTask";
+                  };
+                  layout = {
+                    elements = [ "windowTitle" ];
+                    horizontalAlignment = "left";
+                    showDisabledElements = "deactivated";
+                    verticalAlignment = "center";
+                  };
+                  overrideForMaximized.enable = false;
+                  titleReplacements = [
+                    {
+                      type = "regexp";
+                      originalTitle = "^Brave Web Browser$";
+                      newTitle = "Brave";
+                    }
+                    {
+                      type = "regexp";
+                      originalTitle = ''\\bDolphin\\b'';
+                      newTitle = "File manager";
+                    }
+                  ];
+                  windowTitle = {
+                    font = {
+                      bold = false;
+                      fit = "fixedSize";
+                      size = 12;
+                    };
+                    hideEmptyTitle = true;
+                    margins = {
+                      bottom = 0;
+                      left = 10;
+                      right = 5;
+                      top = 0;
+                    };
+                    source = "appName";
+                  };
+                };
+              }
+              "org.kde.plasma.appmenu"
+              "org.kde.plasma.panelspacer"
+              {
+                plasmusicToolbar = {
+                  panelIcon = {
+                    albumCover = {
+                      useAsIcon = false;
+                      radius = 8;
+                    };
+                    icon = "view-media-track";
+                  };
+                  playbackSource = "auto";
+                  musicControls.showPlaybackControls = true;
+                  songText = {
+                    displayInSeparateLines = false;
+                    maximumWidth = 640;
+                    scrolling = {
+                      behavior = "alwaysScroll";
+                      speed = 3;
+                    };
+                  };
+                };
+              }
+            ];
+          }
+        ]; # }}}
+
+        powerdevil =
+          let
+            AC = {
+              powerButtonAction = "nothing";
+              autoSuspend.action = "nothing";
+              whenSleepingEnter = "standby";
+              whenLaptopLidClosed = "sleep";
+              turnOffDisplay.idleTimeout = "never";
+            };
+            battery = AC // {
+              turnOffDisplay = {
+                idleTimeout = 600;
+                idleTimeoutWhenLocked = "immediately";
+              };
+              dimDisplay = {
+                enable = true;
+                idleTimeout = 60 * 5;
+              };
+            };
+          in
+          {
+            inherit AC battery;
+            lowBattery = battery // {
+              autoSuspend = {
+                idleTimeout = 60 * 10;
+                action = "sleep";
+              };
+            };
+          };
+
+        kwin = {
+          edgeBarrier = 0; # Disables the edge-barriers introduced in plasma 6.1
+          effects.desktopSwitching.animation = "off";
+          cornerBarrier = false;
+
+          # The way tilling works with Polonium is so
+          # far off i3 that I am better without it.
+          scripts.polonium.enable = false;
+
+          virtualDesktops = {
+            rows = 1;
+            number = 10;
+          };
+        };
+
+        kscreenlocker = {
+          lockOnResume = true;
+          timeout = 10;
+        };
+
+        #
+        # Some mid-level settings:
+        #
+        shortcuts =
+          let
+            repeat =
+              action: shortcut: count:
+              let
+                mkEntry =
+                  i:
+                  let
+                    n = i + 1;
+                  in
+                  {
+                    name = "${action} ${toString n}";
+                    value = "${shortcut}+${if n == 10 then "0" else toString n}";
+                  };
+                items = lib.genList mkEntry count;
+              in
+              lib.listToAttrs items;
+          in
+          {
+            "services/org.kde.krunner.desktop" = {
+              "_launch" = "Meta+R";
+            };
+            ksmserver = {
+              "Lock Session" = [
+                "Favorites"
+                "Eject"
+                "ScrollLock"
+              ];
+            };
+            kwin = {
+              "Expose" = "Meta+,";
+              "Window Fullscreen" = "Meta+F";
+              "Window Maximize" = "Meta+M";
+              "Window Maximize Vertically" = "Meta+B";
+              "Window Maximize Horizontally" = "Meta+Shift+B";
+              "Minimize Window" = "Meta+N";
+              "Switch Window Down" = "Meta+J";
+              "Switch Window Left" = "Meta+H";
+              "Switch Window Right" = "Meta+L";
+              "Switch Window Up" = "Meta+K";
+              "Switch to Screen 0" = "Ctrl+1";
+              "Switch to Screen 1" = "Ctrl+2";
+              "Window to Desktop 1" = "Meta+!";
+              "Window to Desktop 2" = "Meta+@";
+              "Window to Desktop 3" = "Meta+#";
+              "Window to Desktop 4" = "Meta+$";
+              "Window to Desktop 5" = "Meta+%";
+              "Window to Desktop 6" = "Meta+^";
+              "Window to Desktop 7" = "Meta+&";
+              "Window to Desktop 8" = "Meta+*";
+              "Window to Desktop 9" = "Meta+(";
+              "Window to Desktop 10" = "Meta+)";
+              "view_actual_size" = "Alt+0";
+              "view_zoom_in" = "Alt++";
+              "view_zoom_out" = "Alt+-";
+            } // (repeat "Switch to Desktop" "Meta" 10);
+            org_kde_powerdevil = {
+              "powerProfile" = "Meta+/";
+            };
+            plasmashell = {
+              "activate application launcher" = "Meta+O";
+            };
+          };
+
+        #
+        # Some low-level settings:
+        #
+        configFile = {
+          baloofilerc."Basic Settings"."Indexing-Enabled" = false;
+          kwinrc."org.kde.kdecoration2".ButtonsOnLeft = "SF";
+          kwinrc.Desktops.Number = {
+            value = 10;
+            # Forces kde to not change this value (even through the settings app).
+            immutable = true;
+          };
+          kscreenlockerrc = {
+            Greeter.WallpaperPlugin = "org.kde.potd";
+            "Greeter/Wallpaper/org.kde.potd/General".Provider = lib.mkDefault "wcpotd";
+          };
+        };
+      }; # }}}
+
+      programs.mpv.scripts = [
+        pkgs.mpvScripts.mpris
+      ];
+
+      services.gpg-agent.pinentry.package = pkgs.pinentry-qt;
+
+      xdg.userDirs = {
+        enable = true;
+
+        desktop = "/tmp/${user}/tmp";
+        documents = "${config.home.homeDirectory}/archives";
+        download = "/tmp/${user}/tmp";
+        music = "/media/hsrv-sfo-ashpool/goinfre/music";
+        pictures = "/stash/goinfre/photos";
+        publicShare = "/stash/home/${user}/www";
+        videos = "/stash/goinfre";
+      };
+
+      programs.zsh.initContent = lib.mkAfter ''
+        PROMPT=$'%m:%j:%{\e[0;32m%}%~%{\e[0m%}%(?.%#.%{\e[1;34m%}%#%{\e[0m%}) '
+
+        # TODO: add an option to forget the selection:
+        clippy() { xclip "$@" }
+
+        playing() {
+          mpc \
+              -h "''${1:-"localhost"}" \
+              current \
+              -f "/me is playing %artist% :: %album% :: %title%" \
+          | xclip
+        }
+
+        restart-agent() { gpgconf --kill gpg-agent; reload-agent }
+
+        rsync-untrusted() {
+          local ssh_opts=(
+            -o ForwardAgent=no
+            -o UserKnownHostsFile=/dev/null
+            -o StrictHostKeyChecking=no
+            -o GlobalKnownHostsFile=/dev/null
+          )
+          rsync -e "ssh ''${ssh_opts[*]} $SSH_OPTS" "$@"
+        }
+
+        mosh() {
+          command mosh -p ${toString ports.mosh.from}:${toString ports.mosh.to} "$@"
+        }
+
+        http-server() {
+          (
+            iptables -I INPUT -p tcp --dport 8000 -j ACCEPT
+            trap "iptables -D INPUT -p tcp --dport 8000 -j ACCEPT" EXIT
+            python -m http.server
+            exit $?
+          )
+        }
+
+        # It says ls was aliased, even though home-manager does not set any default:
+        unalias ls
+      '';
+    };
+
+  programs.nix-ld.enable = true;
+
+  security.sudo.extraConfig = ''
+    ${user}   ALL=(ALL) ALL
+  '';
+
+  systemd.user.tmpfiles.users."${user}".rules = [
+    "d /run/user/%U/ssh 0700 ${user} ${user} - -"
+    "d /tmp/${user} 0700 ${user} ${user} - -"
+    "d /tmp/${user}/tmp 0700 ${user} ${user} aA:26w -"
+    "d /tmp/${user}/build 0700 ${user} ${user} - -"
+    "d /stash/home/${user}/syncthing 0700 ${user} ${user} - -"
+    "f /stash/home/${user}/syncthing/.stignore 0600 ${user} ${user} - #include ignore-patterns.txt\\x0a"
+  ];
+
+  systemd.user.services."syncthing-init-ignores-${user}" = {
+    description = "Syncthing ignores files setup";
+    before = [ "syncthing.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      RemainAfterExit = true;
+      Type = "oneshot";
+      ExecStart = "${lib.getExe self.packages.${system}.syncthing-init-ignore-service} ${lib.escapeShellArg user}";
+    };
+  };
+
+  users.users."${user}" =
+  let
+    subIdRangeStart = lib.fromHexString "0x1000000";
+    subIdRangeSize = lib.fromHexString "0x100000"; # default of 0x10000 is not enough
+  in
+  {
+    extraGroups = lib.mkIf config.virtualisation.podman.enable [ "podman" ];
+    subUidRanges = [
+      {
+        startUid = subIdRangeStart;
+        count = subIdRangeSize;
+      }
+    ];
+    subGidRanges = [
+      {
+        startGid = subIdRangeStart;
+        count = subIdRangeSize;
+      }
+    ];
+  };
+
+  virtualisation.podman = {
+    enable = true;
+    dockerCompat = true;
+  };
+
+}
+
+# vim: set fdm=marker:

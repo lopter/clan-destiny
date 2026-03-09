@@ -11,10 +11,10 @@
     clan-core.inputs.flake-parts.follows = "flake-parts";
 
     destiny-core.url = "git+ssh://gitolite@gitolite.kalessin.fr/destiny-core?ref=main";
-    # destiny-core.url = "git+file:///stash/home/kal/cu/projs/destiny-core";
+    # destiny-core.url = "git+file:///Users/kal/projs/destiny-core/wip";
 
-    destiny-config.url = "git+ssh://gitolite@gitolite.kalessin.fr/louis/destiny-config?ref=main";
-    # destiny-config.url = "git+file:///stash/home/kal/cu/projs/destiny-config";
+    destiny-config.url = "git+ssh://gitolite@gitolite.kalessin.fr/louis/destiny-config?ref=wip";
+    # destiny-config.url = "git+file:///Users/kal/projs/destiny-config";
     destiny-config.inputs.nixpkgs.follows = "nixpkgs";
     destiny-config.inputs.destiny-core.follows = "destiny-core";
 
@@ -23,6 +23,9 @@
     # home-manager.url = "git+file:///stash/home/kal/cu/src/nix/home-manager";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+
+    nix-darwin.url = "github:nix-darwin/nix-darwin/master";
+    nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
     lanzaboote.url = "github:nix-community/lanzaboote";
     lanzaboote.inputs.nixpkgs.follows = "nixpkgs";
@@ -88,6 +91,7 @@
           # Make flake available in modules
           specialArgs.self = {
             inherit (self)
+              darwinModules
               inputs
               lib
               nixosModules
@@ -115,6 +119,7 @@
               };
             };
           };
+          inventory.machines.genie.machineClass = "darwin";
           machines =
             let
               names = [
@@ -153,7 +158,25 @@
                   networking.hostName = hostname;
                 };
             in
-            lib.genAttrs names mkMachine;
+            lib.genAttrs names mkMachine
+            // {
+              genie = {
+                imports =
+                  let
+                    hostConfigModules = builtins.filter builtins.pathExists [
+                      ./machines/genie/configuration.nix
+                      ((builtins.toPath destiny-config) + "/machines/genie/configuration.nix")
+                    ];
+                    privateConfigModules =
+                      lib.optionals (builtins.hasAttr "darwinModules" destiny-config) (
+                        builtins.attrValues destiny-config.darwinModules
+                      );
+                  in
+                    hostConfigModules
+                    ++ privateConfigModules;
+                networking.hostName = "genie";
+              };
+            };
         };
 
         # Generate some custom installer for us outside of the clan logic,

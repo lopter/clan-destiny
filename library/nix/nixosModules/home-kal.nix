@@ -7,20 +7,16 @@
 }:
 let
   inherit (self.inputs)
-    catppuccin
-    clan-core
     destiny-core
     destiny-config
     llm-agents
-    nixpkgs-stable
-    plasma-manager
     ;
   inherit (destiny-core.lib) attrsToEnvironmentString;
-  inherit (config.lib.clan-destiny) ports usergroups;
+  inherit (config.lib.clan-destiny) usergroups;
   inherit (pkgs.stdenv.hostPlatform) system;
   inherit (config.networking) hostName;
 
-  nixpkgs-stable' = nixpkgs-stable.legacyPackages.${system};
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 
   user = "kal";
   userAuthorizedSSHKey = config.clan-destiny.typed-tags.knownSshKeys.louisGPGAuthKey;
@@ -55,36 +51,16 @@ let
   };
 in
 {
-  imports = [
-    catppuccin.nixosModules.catppuccin
-
-    self.nixosModules.kde
-    self.nixosModules.fonts
-  ];
-
   clan-destiny = {
-    nixpkgs.insecurePackages = [
-      "qtwebengine"
-    ];
     nixpkgs.unfreePredicates = [
       "castlabs-electron"
       "claude-code"
       "discord"
+      "telegram-desktop"
       "vault"
     ];
-    syncthing.createUserAccounts = [
-      user
-    ];
+    syncthing.createUserAccounts = [ user ];
   };
-
-  # If manpages are installed then build the index
-  # so that `man -k` and `apropos` work:
-  documentation.man.generateCaches = config.documentation.man.enable;
-
-  home-manager.sharedModules = [
-    catppuccin.homeModules.catppuccin
-    plasma-manager.homeModules.plasma-manager
-  ];
 
   home-manager.users."${user}" =
   let
@@ -110,7 +86,10 @@ in
       # See also: https://github.com/catppuccin/nix/issues/602
       catppuccin.firefox.profiles."s2nt6rj0.main".enable = false;
 
-      home.homeDirectory = "/stash/home/${user}/cu";
+      home.homeDirectory =
+        if isDarwin
+        then "/Users/${user}"
+        else "/stash/home/${user}/cu";
 
       home.packages =
         with pkgs;
@@ -123,44 +102,30 @@ in
           binutils
           devenv
           direnv
-          distrobox
-          easytag
           entr
           # discord
           # fzf
           gh
           git-spice
-          gnucash
-          grim
           gv # replace with nix-visualize
           httpie
           hunspell
           hunspellDicts.en-us
           hunspellDicts.fr-any
-          imagemagick
-          inkscape
           ipcalc
-          kdePackages.krdc
           lazygit
-          libreoffice-qt
           man-pages
           man-pages-posix
-          mercurial
           minicom
-          mindforger
-          moonlight-qt
           # Until @teto merges the correct stuff:
           # See https://discourse.nixos.org/t/plugins-for-neovim-are-not-installed-for-neovim-qt/29712/10
           (neovim-qt.override { neovim = config.programs.neovim.finalPackage; })
-          ncmpcpp
           # nil
           nixd
           nix-output-monitor
           nix-prefetch-github
           nix-tree
-          okteta
-          (pass.override { waylandSupport = true; })
-          picard
+          pass
           pngcrush
           protols
           pv
@@ -175,115 +140,21 @@ in
           ))
           qalculate-qt
           shellcheck
-          signal-desktop
-          # sourcekit-lsp
-          slurp
           telegram-desktop
-          tidal-hifi
           tig
           tldr
           tofu-ls
           typescript-language-server
-          ungoogled-chromium
-          unoconv
-          (vault.overrideAttrs (_prev: {
-            doCheck = false;
-          }))
-          unzip
           vscode-extensions.vadimcn.vscode-lldb
           vscode-langservers-extracted
-          wl-clipboard
           xkcdpass
           yt-dlp
-          zeal
-          zotero
         ]
-        ++ (with plasma-manager.packages.${system}; [
-          rc2nix
-        ])
-        ++ (with clan-core.packages.${system}; [
-          clan-cli
-        ])
-        ++ (with destiny-core.packages.${system}; [
-          toolbelt
-        ])
         ++ (with llm-agents.packages.${system}; [
           claude-code
         ]);
 
       nixpkgs.config = nixpkgsCfg;
-
-      programs.alacritty = {
-        enable = false;
-        settings = {
-          mouse.hide_when_typing = true;
-          selection.save_to_clipboard = true;
-          font = {
-            size = 13;
-            normal = {
-              family = "Inconsolata";
-              style = "Regular";
-            };
-            bold = {
-              family = "Inconsolata";
-              style = "Bold";
-            };
-          };
-          colors = lib.mkIf false {
-            # let catppuccin control it
-            draw_bold_text_with_bright_colors = true;
-            primary = {
-              background = "#000000";
-              foreground = "#ffffff";
-            };
-            normal = {
-              black = "#000000";
-              red = "#9f4343";
-              green = "#00aa00";
-              yellow = "#aa5500";
-              blue = "#2828e5";
-              magenta = "#a742a7";
-              cyan = "#60aaaa";
-              white = "#ffffff";
-            };
-            bright = {
-              black = "#555555";
-              red = "#ff5555";
-              green = "#55ff55";
-              yellow = "#ffff55";
-              blue = "#6464e5";
-              magenta = "#a768a7";
-              cyan = "#55ffff";
-              white = "#a7a7a7";
-            };
-          };
-          keyboard.bindings = [
-            # Add support for Shift+Enter & Shift+Control,
-            # if you wanna bind that in Vim someday:
-            # {
-            #   mods = "Shift";
-            #   key = "Return";
-            #   chars = "\\x1b[13;2u";
-            # }
-            # {
-            #   mods = "Control";
-            #   key = "Return";
-            #   chars = "\\x1b[13;5u";
-            # }
-          ];
-        };
-      };
-
-      programs.konsole = {
-        enable = true;
-        defaultProfile = "Catppuccin";
-        profiles.Catppuccin = {
-          font.name = "Inconsolata";
-          font.size = 13;
-          colorScheme = "Catppuccin-Late";
-          extraConfig.Scrolling.HistorySize = lib.mkDefault 10000;
-        };
-      };
 
       programs.btop = {
         enable = true;
@@ -722,12 +593,6 @@ in
             updateRefs = true;
           };
           merge.conflictstyle = "zdiff3";
-          # Commented out options from your original config
-          # core = {
-          #   fsmonitor = true;
-          #   untrackedCache = true;
-          # };
-          # pull.rebase = true;
         };
       }; # }}}
 
@@ -745,9 +610,6 @@ in
       programs.home-manager.enable = true;
       programs.mpv = {
         enable = true;
-        scripts = [
-          pkgs.mpvScripts.mpris
-        ];
         scriptOpts = {
           ytdl_hook.ytdl_path = "${pkgs.yt-dlp}/bin/yt-dlp";
         };
@@ -786,6 +648,7 @@ in
           };
         };
         usePlugin = plugin: { type ? "lua", config }: { inherit plugin type config; };
+        clipboardCmd = if isDarwin then "pbcopy" else "wl-copy";
       in
       {
         enable = true;
@@ -1196,7 +1059,7 @@ in
 
           function CopyGithubPermalink()
             let github_permalink = GithubPermalink()
-            call system('printf "' . github_permalink . '" | wl-copy')
+            call system('printf "' . github_permalink . '" | ${clipboardCmd}')
           endfunction
 
           """ Mappings
@@ -1237,395 +1100,6 @@ in
         enableZshIntegration = false;
       };
 
-      programs.plasma = { # {{{
-        enable = true;
-
-        #
-        # Some high-level settings:
-        #
-        workspace = {
-          clickItemTo = "open"; # If you liked the click-to-open default from plasma 5
-          lookAndFeel = "org.kde.breeze.desktop";
-          cursor = {
-            theme = "Bibata-Modern-Ice";
-            size = 32;
-          };
-          iconTheme = "breeze";
-          # wallpaperPlainColor = "0,0,0,0";
-          wallpaper = "/stash/home/kal/cu/wp/banksy-tv-heads.jpg";
-        };
-
-        hotkeys.commands."launch-konsole" = {
-          name = "Launch Konsole";
-          key = "Meta+Space";
-          command = "konsole";
-        };
-
-        fonts = {
-          general = {
-            family = "JetBrains Mono";
-            pointSize = 13;
-          };
-          fixedWidth = {
-            family = "Inconsolata";
-            pointSize = 13;
-          };
-        };
-
-        input.keyboard = {
-          repeatDelay = 180; # delay in ms
-          repeatRate = 60; # repeat per sec
-          options = [
-            "compose:ralt"
-            "compose:rwin"
-            "caps:escape"
-          ];
-        };
-
-        panels = [
-          # {{{
-          # Windows-like panel at the bottom
-          {
-            location = "bottom";
-            screen = "all";
-            widgets = [
-              # We can configure the widgets by adding the name and config
-              # attributes. For example to add the the kickoff widget and set the
-              # icon to "nix-snowflake-white" use the below configuration. This will
-              # add the "icon" key to the "General" group for the widget in
-              # ~/.config/plasma-org.kde.plasma.desktop-appletsrc.
-              # {
-              #   name = "org.kde.plasma.kickoff";
-              #   config = {
-              #     General = {
-              #       icon = "nix-snowflake-white";
-              #       alphaSort = true;
-              #     };
-              #   };
-              # }
-              # Or you can configure the widgets by adding the widget-specific options for it.
-              # See modules/widgets for supported widgets and options for these widgets.
-              # For example:
-              {
-                kickoff = {
-                  sortAlphabetically = true;
-                  icon = "nix-snowflake-white";
-                };
-              }
-
-              /*
-                {
-                  pager = {
-                    general = {
-                      selectingCurrentVirtualDesktop = "showDesktop";
-                      displayedText = "none";
-                    };
-                  };
-                }
-              */
-
-              # Adding configuration to the widgets can also for example be used to
-              # pin apps to the task-manager, which this example illustrates by
-              # pinning dolphin and konsole to the task-manager by default with widget-specific options.
-              {
-                iconTasks = {
-                  launchers = [
-                    /*
-                          "applications:org.kde.konsole.desktop"
-                          "applications:mindforger.desktop"
-                          "applications:org.kde.dolphin.desktop"
-                          "applications:io.github.Qalculate.qalculate-qt.desktop"
-                          "applications:org.kde.gwenview.desktop"
-                          "applications:org.kde.okular.desktop"
-                          "applications:tidal-hifi.desktop"
-                          "applications:firefox.desktop"
-                          "applications:signal-desktop.desktop"
-                          "applications:org.telegram.desktop.desktop"
-                    */
-                  ];
-                };
-              }
-
-              # If no configuration is needed, specifying only the name of the
-              # widget will add them with the default configuration.
-              "org.kde.plasma.marginsseparator"
-              # If you need configuration for your widget, instead of specifying the
-              # the keys and values directly using the config attribute as shown
-              # above, plasma-manager also provides some higher-level interfaces for
-              # configuring the widgets. See modules/widgets for supported widgets
-              # and options for these widgets. The widgets below shows two examples
-              # of usage, one where we add a digital clock, setting 12h time and
-              # first day of the week to Sunday and another adding a systray with
-              # some modifications in which entries to show.
-              {
-                digitalClock = {
-                  calendar.firstDayOfWeek = "sunday";
-                  time.format = "24h";
-                  timeZone = {
-                    format = "offset";
-                    selected = [
-                      "America/Los_Angeles"
-                      "America/New_York"
-                      "Europe/Paris"
-                      "UTC"
-                    ];
-                  };
-                };
-              }
-              {
-                systemTray.items = {
-                  # We explicitly show bluetooth and battery
-                  shown = [
-                    "org.kde.plasma.battery"
-                    "org.kde.plasma.bluetooth"
-                    "org.kde.plasma.networkmanagement"
-                    "org.kde.plasma.volume"
-                  ];
-                  # And explicitly hide networkmanagement and volume
-                  hidden = [
-                  ];
-                };
-              }
-            ];
-            hiding = "autohide";
-          }
-          # Application name, Global menu and Song information and playback controls at the top
-          {
-            location = "top";
-            screen = "all";
-            height = 26;
-            widgets = [
-              {
-                applicationTitleBar = {
-                  behavior = {
-                    activeTaskSource = "activeTask";
-                  };
-                  layout = {
-                    elements = [ "windowTitle" ];
-                    horizontalAlignment = "left";
-                    showDisabledElements = "deactivated";
-                    verticalAlignment = "center";
-                  };
-                  overrideForMaximized.enable = false;
-                  titleReplacements = [
-                    {
-                      type = "regexp";
-                      originalTitle = "^Brave Web Browser$";
-                      newTitle = "Brave";
-                    }
-                    {
-                      type = "regexp";
-                      originalTitle = ''\\bDolphin\\b'';
-                      newTitle = "File manager";
-                    }
-                  ];
-                  windowTitle = {
-                    font = {
-                      bold = false;
-                      fit = "fixedSize";
-                      size = 12;
-                    };
-                    hideEmptyTitle = true;
-                    margins = {
-                      bottom = 0;
-                      left = 10;
-                      right = 5;
-                      top = 0;
-                    };
-                    source = "appName";
-                  };
-                };
-              }
-              "org.kde.plasma.appmenu"
-              "org.kde.plasma.panelspacer"
-              {
-                plasmusicToolbar = {
-                  panelIcon = {
-                    albumCover = {
-                      useAsIcon = false;
-                      radius = 8;
-                    };
-                    icon = "view-media-track";
-                  };
-                  playbackSource = "auto";
-                  musicControls.showPlaybackControls = true;
-                  songText = {
-                    displayInSeparateLines = false;
-                    maximumWidth = 640;
-                    scrolling = {
-                      behavior = "alwaysScroll";
-                      speed = 3;
-                    };
-                  };
-                };
-              }
-            ];
-          }
-        ]; # }}}
-
-        /*
-        window-rules = [
-          {
-            description = "Dolphin";
-            match = {
-              window-class = {
-                value = "dolphin";
-                type = "substring";
-              };
-              window-types = [ "normal" ];
-            };
-            apply = {
-              noborder = {
-                value = true;
-                apply = "force";
-              };
-              # `apply` defaults to "apply-initially"
-              maximizehoriz = true;
-              maximizevert = true;
-            };
-          }
-        ];
-        */
-
-        powerdevil =
-          let
-            AC = {
-              powerButtonAction = "nothing";
-              autoSuspend.action = "nothing";
-              whenSleepingEnter = "standby";
-              whenLaptopLidClosed = "sleep";
-              turnOffDisplay.idleTimeout = "never";
-            };
-            battery = AC // {
-              turnOffDisplay = {
-                idleTimeout = 600;
-                idleTimeoutWhenLocked = "immediately";
-              };
-              dimDisplay = {
-                enable = true;
-                idleTimeout = 60 * 5;
-              };
-            };
-          in
-          {
-            inherit AC battery;
-            lowBattery = battery // {
-              autoSuspend = {
-                idleTimeout = 60 * 10;
-                action = "sleep";
-              };
-            };
-          };
-
-        kwin = {
-          edgeBarrier = 0; # Disables the edge-barriers introduced in plasma 6.1
-          effects.desktopSwitching.animation = "off";
-          cornerBarrier = false;
-
-          # The way tilling works with Polonium is so
-          # far off i3 that I am better without it.
-          scripts.polonium.enable = false;
-
-          virtualDesktops = {
-            rows = 1;
-            number = 10;
-          };
-        };
-
-        kscreenlocker = {
-          lockOnResume = true;
-          timeout = 10;
-        };
-
-        #
-        # Some mid-level settings:
-        #
-        shortcuts =
-          let
-            repeat =
-              action: shortcut: count:
-              let
-                mkEntry =
-                  i:
-                  let
-                    n = i + 1;
-                  in
-                  {
-                    name = "${action} ${toString n}";
-                    value = "${shortcut}+${if n == 10 then "0" else toString n}";
-                  };
-                items = lib.genList mkEntry count;
-              in
-              lib.listToAttrs items;
-          in
-          {
-            # Those seem to go under "system settings" as opposed to Applications
-            # or Common Actions.
-            "services/org.kde.krunner.desktop" = {
-              "_launch" = "Meta+R";
-            };
-            ksmserver = {
-              "Lock Session" = [
-                "Favorites"
-                "Eject"
-                "ScrollLock"
-              ];
-            };
-            kwin = {
-              "Expose" = "Meta+,";
-              "Window Fullscreen" = "Meta+F";
-              "Window Maximize" = "Meta+M";
-              "Window Maximize Vertically" = "Meta+B";
-              "Window Maximize Horizontally" = "Meta+Shift+B";
-              "Minimize Window" = "Meta+N";
-              "Switch Window Down" = "Meta+J";
-              "Switch Window Left" = "Meta+H";
-              "Switch Window Right" = "Meta+L";
-              "Switch Window Up" = "Meta+K";
-              "Switch to Screen 0" = "Ctrl+1";
-              "Switch to Screen 1" = "Ctrl+2";
-              "Window to Desktop 1" = "Meta+!";
-              "Window to Desktop 2" = "Meta+@";
-              "Window to Desktop 3" = "Meta+#";
-              "Window to Desktop 4" = "Meta+$";
-              "Window to Desktop 5" = "Meta+%";
-              "Window to Desktop 6" = "Meta+^";
-              "Window to Desktop 7" = "Meta+&";
-              "Window to Desktop 8" = "Meta+*";
-              "Window to Desktop 9" = "Meta+(";
-              "Window to Desktop 10" = "Meta+)";
-              "view_actual_size" = "Alt+0";
-              "view_zoom_in" = "Alt++";
-              "view_zoom_out" = "Alt+-";
-            } // (repeat "Switch to Desktop" "Meta" 10);
-            org_kde_powerdevil = {
-              "powerProfile" = "Meta+/";
-            };
-            plasmashell = {
-              "activate application launcher" = "Meta+O";
-            }; # // (repeat "Activate Task Manager Entry" "Ctrl" 9);
-          };
-
-        #
-        # Some low-level settings:
-        #
-        configFile = {
-          baloofilerc."Basic Settings"."Indexing-Enabled" = false;
-          kwinrc."org.kde.kdecoration2".ButtonsOnLeft = "SF";
-          kwinrc.Desktops.Number = {
-            value = 10;
-            # Forces kde to not change this value (even through the settings app).
-            immutable = true;
-          };
-          kscreenlockerrc = {
-            Greeter.WallpaperPlugin = "org.kde.potd";
-            # To use nested groups use / as a separator. In the below example,
-            # Provider will be added to [Greeter][Wallpaper][org.kde.potd][General].
-            "Greeter/Wallpaper/org.kde.potd/General".Provider = lib.mkDefault "wcpotd";
-          };
-        };
-      }; # }}}
-
       programs.ssh = {
         enable = true;
         enableDefaultConfig = false;
@@ -1633,7 +1107,10 @@ in
           "*" = {
             compression = true;
             controlMaster = "auto";
-            controlPath = "/run/user/${toString usergroups.users.${user}.uid}/ssh/master-%r@%h:%p";
+            controlPath =
+              if isDarwin
+              then "/Users/${user}/.ssh/master-%r@%h:%p"
+              else "/run/user/${toString usergroups.users.${user}.uid}/ssh/master-%r@%h:%p";
             controlPersist = "10m";
             forwardAgent = false;
             serverAliveInterval = 20;
@@ -1701,8 +1178,6 @@ in
             fi
           }
 
-          PROMPT=$'%m:%j:%{\e[0;32m%}%~%{\e[0m%}%(?.%#.%{\e[1;34m%}%#%{\e[0m%}) '
-
           alias p="ipython"
           alias pu="pushd"
           alias po="popd"
@@ -1723,9 +1198,6 @@ in
 
           pclip() { env PASSWORD_STORE_X_SELECTION=clipboard pass "$@" }
           compdef _pass pclip
-
-          # TODO: add an option to forget the selection:
-          clippy() { xclip "$@" }
 
           git() {
             { [ $# -eq 1 ] && [ "$1" = "root" ] ; } && {
@@ -1768,15 +1240,6 @@ in
             firefox --new-instance --devtools --profile "$MY_BUILD/firefox"
           }
 
-          http-server() {
-            (
-              iptables -I INPUT -p tcp --dport 8000 -j ACCEPT
-              trap "iptables -D INPUT -p tcp --dport 8000 -j ACCEPT" EXIT
-              python -m http.server
-              exit $?
-            )
-          }
-
           nix-prefetch-github() {
             command nix-prefetch-github --no-deep-clone --nix "@"
           }
@@ -1789,24 +1252,9 @@ in
             tree "$@" | less -FRX
           }
 
-          # It says ls was aliased, even though home-manager does not set any default:
-          unalias ls
           ls() {
             command ls -NFh --group-directories-first --color=auto "$@";
           }
-
-          playing() {
-            mpc \
-                -h "''${1:-"localhost"}" \
-                current \
-                -f "/me is playing %artist% :: %album% :: %title%" \
-            | xclip
-          }
-
-          restart-agent() { gpgconf --kill gpg-agent; reload-agent }
-
-          # Those -untrusted helpers need to be turned into programs
-          # so that they can be wrapped up in other applications:
 
           ssh-untrusted() {
             ssh -a                                  \
@@ -1823,20 +1271,6 @@ in
                 -o GlobalKnownHostsFile=/dev/null   \
                 "$@"
           }
-
-          rsync-untrusted() {
-            local ssh_opts=(
-              -o ForwardAgent=no
-              -o UserKnownHostsFile=/dev/null
-              -o StrictHostKeyChecking=no
-              -o GlobalKnownHostsFile=/dev/null
-            )
-            rsync -e "ssh ''${ssh_opts[*]} $SSH_OPTS" "$@"
-          }
-
-          mosh() {
-            command mosh -p ${toString ports.mosh.from}:${toString ports.mosh.to} "$@"
-          }
         '';
       }; # }}}
 
@@ -1850,18 +1284,12 @@ in
       # changes in each release.
       home.stateVersion = "22.05";
 
-      # Configure kdesu to use sudo:
-      # qt.kde.settings.kdesurc = {
-      #   "super-user-command"."super-user-command" = "sudo";
-      # };
-
       services.gpg-agent = {
         enable = true;
         enableBashIntegration = true;
         enableSshSupport = true;
         enableScDaemon = true;
         enableZshIntegration = true;
-        pinentry.package = pkgs.pinentry-qt;
       };
 
       services.syncthing =
@@ -1884,7 +1312,10 @@ in
             "#include ignore-patterns.txt"
           ];
           folders.syncthing = {
-            path = "/stash/home/${user}/syncthing";
+            path =
+              if isDarwin
+              then "${config.home.homeDirectory}/syncthing"
+              else "/stash/home/${user}/syncthing";
             label = "syncthing";
             devices = builtins.filter (name: name != hostName) (builtins.attrNames devices);
             autoNormalize = false;
@@ -1892,77 +1323,14 @@ in
           };
         };
       };
-
-      xdg.userDirs = {
-        enable = true;
-
-        desktop = "/tmp/${user}/tmp";
-        documents = "${config.home.homeDirectory}/archives";
-        download = "/tmp/${user}/tmp";
-        music = "/media/hsrv-sfo-ashpool/goinfre/music";
-        pictures = "/stash/goinfre/photos";
-        publicShare = "/stash/home/${user}/www";
-        videos = "/stash/goinfre";
-      };
     };
 
   nix.gc.automatic = lib.mkForce false;
   nix.settings.allowed-users = [ user ];
 
-  programs.nix-ld.enable = true;
-
-  security.sudo.extraConfig = ''
-    ${user}   ALL=(ALL) ALL
-  '';
-
-  systemd.user.tmpfiles.users."${user}".rules = [
-    "d /run/user/%U/ssh 0700 ${user} ${user} - -"
-    "d /tmp/${user} 0700 ${user} ${user} - -"
-    "d /tmp/${user}/tmp 0700 ${user} ${user} aA:26w -"
-    "d /tmp/${user}/build 0700 ${user} ${user} - -"
-    "d /stash/home/${user}/syncthing 0700 ${user} ${user} - -"
-    "f /stash/home/${user}/syncthing/.stignore 0600 ${user} ${user} - #include ignore-patterns.txt\\x0a"
+  users.users."${user}".openssh.authorizedKeys.keys = [
+    userAuthorizedSSHKey
   ];
-
-  systemd.user.services."syncthing-init-ignores-${user}" = {
-    description = "Syncthing ignores files setup";
-    before = [ "syncthing.service" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      RemainAfterExit = true;
-      Type = "oneshot";
-      ExecStart = "${lib.getExe self.packages.${system}.syncthing-init-ignore-service} ${lib.escapeShellArg user}";
-    };
-  };
-
-  users.users."${user}" =
-  let
-    subIdRangeStart = lib.fromHexString "0x1000000";
-    subIdRangeSize = lib.fromHexString "0x100000"; # default of 0x10000 is not enough
-  in
-  {
-    extraGroups = lib.mkIf config.virtualisation.podman.enable [ "podman" ];
-    subUidRanges = [
-      {
-        startUid = subIdRangeStart;
-        count = subIdRangeSize;
-      }
-    ];
-    subGidRanges = [
-      {
-        startGid = subIdRangeStart;
-        count = subIdRangeSize;
-      }
-    ];
-    openssh.authorizedKeys.keys = [
-      userAuthorizedSSHKey
-    ];
-  };
-
-  virtualisation.podman = {
-    enable = true;
-    dockerCompat = true;
-  };
 
 }
 

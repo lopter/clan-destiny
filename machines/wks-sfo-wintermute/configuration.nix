@@ -12,6 +12,7 @@ in
 {
   imports = [
     self.nixosModules.home-kal
+    self.nixosModules.home-kal-linux
   ];
 
   # boot.kernelPackages = pkgs.linuxPackages_zen;
