@@ -10,8 +10,9 @@
     clan-core.inputs.nixpkgs.follows = "nixpkgs";
     clan-core.inputs.flake-parts.follows = "flake-parts";
 
-    destiny-core.url = "git+ssh://gitolite@gitolite.kalessin.fr/destiny-core?ref=main";
+    destiny-core.url = "git+ssh://gitolite@gitolite.kalessin.fr/destiny-core?ref=wip";
     # destiny-core.url = "git+file:///Users/kal/projs/destiny-core/wip";
+    # destiny-core.url = "git+file:///stash/home/kal/cu/projs/destiny-core/wip";
 
     destiny-config.url = "git+ssh://gitolite@gitolite.kalessin.fr/louis/destiny-config?ref=wip";
     # destiny-config.url = "git+file:///Users/kal/projs/destiny-config";
