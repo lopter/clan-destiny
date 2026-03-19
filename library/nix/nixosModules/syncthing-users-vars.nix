@@ -1,5 +1,6 @@
 { config, lib, pkgs, self, ... }:
 let
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
   inherit (self.inputs.destiny-config.lib) usergroups;
 
   cfg = config.clan-destiny.syncthing;
@@ -17,14 +18,19 @@ in
   config = lib.mkIf (builtins.length cfg.createUserAccounts > 0) {
     clan.core.vars.generators =
     let
-      mkUserVarGenerator = userName: {
+      mkUserVarGenerator = userName:
+      let
+        owner = userName;
+        group = if isDarwin then "staff" else userName;
+      in
+      {
         files = {
-          cert = { owner = userName; group = userName; };
+          cert = { inherit owner group; };
           # Has to be owned by root since non-secret files are placed
           # in the nix store (and it will be world readable anyway).
           deviceId = { secret = false; };
-          key = { owner = userName; group = userName; };
-          apiKey = { owner = userName; group = userName; };
+          key = { inherit owner group; };
+          apiKey = { inherit owner group; };
         };
         runtimeInputs = with pkgs; [
           coreutils
