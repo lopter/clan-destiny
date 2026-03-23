@@ -1090,6 +1090,11 @@ in
           vim.o.foldlevelstart = 99 -- start with all folds opened
           vim.opt.titlestring = [[%{fnamemodify(getcwd(), ":t")}/%f %h%m%r%w]]
           vim.opt.updatetime = 300
+
+          if vim.g.neovide then
+            vim.o.guifont = "Inconsolata,DejaVu Sans Mono:h16"
+            vim.g.neovide_cursor_animation_length = 0
+          end
         '';
       }; # }}}
 
@@ -1136,6 +1141,17 @@ in
         enable = true;
         enableBashIntegration = true;
         enableZshIntegration = true;
+        extraConfig = ''
+          -- `config` is a config_builder() table created by catppuccin's
+          -- generated preamble in wezterm.lua (catppuccin.wezterm.apply):
+          config.font = wezterm.font_with_fallback({
+            'Inconsolata',
+            'DejaVu Sans Mono',
+          })
+          config.font_size = 16
+
+          return config
+        '';
       };
       catppuccin.wezterm.apply = true;
 
