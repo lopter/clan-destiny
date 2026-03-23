@@ -112,10 +112,6 @@ in
       programs.ssh.extraConfig = builtins.concatStringsSep "\n" (
         builtins.attrValues (mkSshHostMatchBlocks clientCfg.servers)
       );
-
-      systemd.tmpfiles.rules = [
-        "d /run/nix-remote-builders 0750 root root - -"
-      ];
     })
   ];
 }

@@ -6,6 +6,7 @@
     home-kal-darwin = ./home-kal-darwin.nix;
     nix-settings = ./nix-settings.nix;
     nixpkgs = ./nixpkgs.nix;
+    remote-builder = ./remote-builder.nix;
     syncthing-users-vars = ./syncthing-users-vars.nix;
     typed-tags = ./typed-tags.nix;
   };

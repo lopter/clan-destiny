@@ -13,6 +13,7 @@ in
     self.darwinModules.home-kal-darwin
     self.darwinModules.nix-settings
     self.darwinModules.nixpkgs
+    self.darwinModules.remote-builder
     self.darwinModules.syncthing-users-vars
     self.darwinModules.typed-tags
   ];
@@ -21,6 +22,18 @@ in
   nixpkgs.overlays = import (destiny-core + "/third_party/overlays.nix");
   clan.core = {
     networking.targetHost = "kal@${hostDetails.endPoint}";
+  };
+
+  clan-destiny.remote-builder-client = {
+    enable = true;
+    servers = {
+      wks-sfo-wintermute = {
+        sshHostname = knownHosts.wks-sfo-wintermute.endPoint;
+        systems = [ "x86_64-linux" ];
+        supportedFeatures = [ "nixos-test" "benchmark" "big-parallel" "kvm" ];
+        maxJobs = 32;
+      };
+    };
   };
 
   nixpkgs.hostPlatform = "aarch64-darwin";
