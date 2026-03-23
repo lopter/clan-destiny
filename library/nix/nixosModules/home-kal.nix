@@ -125,7 +125,6 @@ in
           nix-output-monitor
           nix-prefetch-github
           nix-tree
-          pass
           pngcrush
           protols
           pv
@@ -1151,6 +1150,9 @@ in
           size = 1000;
           save = 10000;
         };
+        shellAliases = {
+          ls = "ls -NFh --group-directories-first --color=auto";
+        };
         initContent = ''
           setopt EXTENDED_GLOB
 
@@ -1250,10 +1252,6 @@ in
 
           tl() {
             tree "$@" | less -FRX
-          }
-
-          ls() {
-            command ls -NFh --group-directories-first --color=auto "$@";
           }
 
           ssh-untrusted() {

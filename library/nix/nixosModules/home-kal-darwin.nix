@@ -74,6 +74,7 @@ in
           mtr
           openssh
           openssl
+          pass
           ripgrep
           rsync
           tcpdump
