@@ -1132,6 +1132,13 @@ in
         '';
       };
 
+      programs.wezterm = {
+        enable = true;
+        enableBashIntegration = true;
+        enableZshIntegration = true;
+      };
+      catppuccin.wezterm.apply = true;
+
       programs.zoxide = {
         enable = true;
         options = [ "--cmd" "j" ];
