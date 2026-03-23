@@ -174,7 +174,7 @@ in
           type = "hidden";
           persist = true;
         };
-        runtimeInputs = with pkgs; [
+        runtimeInputs = pkgs: with pkgs; [
           coreutils
           gawk
           pwgen

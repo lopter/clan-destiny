@@ -59,7 +59,7 @@ in
         share = true;
         files = builtins.listToAttrs (builtins.foldl' mkFiles [ ] userNames);
         prompts = builtins.listToAttrs (map mkPrompt userNames);
-        runtimeInputs = with pkgs; [
+        runtimeInputs = pkgs: with pkgs; [
           coreutils
           gawk
           xkcdpass
