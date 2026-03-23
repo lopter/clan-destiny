@@ -119,6 +119,7 @@ in
           minicom
           # Until @teto merges the correct stuff:
           # See https://discourse.nixos.org/t/plugins-for-neovim-are-not-installed-for-neovim-qt/29712/10
+          neovide
           (neovim-qt.override { neovim = config.programs.neovim.finalPackage; })
           # nil
           nixd
@@ -917,6 +918,7 @@ in
           nvim-treesitter-textobjects
           undotree
           vim-airline
+          vim-fugitive
           {
             plugin = vim-airline-themes;
             config = "let g:airline_theme = 'papercolor'";
@@ -1042,9 +1044,9 @@ in
             " Make the file path relative to the git repository root
             let relative_file_path = substitute(current_file, '^' . git_root . '/', ''', ''')
 
-            " Get the GitHub URL of the current repository, fwiw I have tried
+            " Get the forge URL of the current repository, fwiw I have tried
             " and failed to split this on multiple lines:
-            let github_url = system("git remote -v | awk '/github.com/ { if ($2 ~ /^https/) { print(substr($2, 0, length($2) - 4) \"/\"); } else { print(\"https://github.com/\" gensub(/^git@github.com:(.+).git$/, \"\\\\1\", \"g\", $2) \"/\"); } }' | tail -n1")
+            let github_url = system("git remote -v | awk '/github.com|git.clan.lol/ { if ($2 ~ /^https/) { print(substr($2, 0, length($2) - 4) \"/\"); } else { print(\"https://\" gensub(/^git(ea)?@([^:]+):(.+).git$/, \"\\\\2/\\\\3\", \"g\", $2) \"/\"); } }' | tail -n1")
             let github_url = substitute(github_url, '\n\+$', ''', ''')
 
             " Get the commit SHA for origin/main
