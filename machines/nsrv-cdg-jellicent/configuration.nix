@@ -5,6 +5,8 @@ in
 {
   imports = [
     nixos-hardware.nixosModules.aoostar-r1-n100
+
+    ./etke-cc.nix
   ];
 
   boot.loader.systemd-boot.enable = true;
