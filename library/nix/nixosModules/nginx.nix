@@ -119,10 +119,7 @@ in
       };
     };
 
-    security.dhparams = {
-      enable = true;
-      params.nginx = { };
-    };
+    security.dhparams.enable = true;
 
     services.nginx = {
       enable = true;
@@ -134,7 +131,7 @@ in
       recommendedGzipSettings = true;
       recommendedProxySettings = true;
       proxyTimeout = proxyTimeout;
-      sslDhparam = config.security.dhparams.params.nginx.path;
+      sslDhparam = true;
     };
 
     services.unbound.enable = cfg.resolver.enable;

@@ -124,10 +124,12 @@ in
     };
 
     grafanaAdminPasswordHostPath = varsMonitor.files.grafana-admin-password.path;
+    grafanaSecretKeyHostPath = varsMonitor.files.grafana-secret-key.path;
     # Credentials loaded via LoadCredential on the container service are propagated
     # into the container and can be imported by services using ImportCredential.
     # When imported by Grafana, the credential is available at this path:
     grafanaAdminPasswordContainerPath = "/run/credentials/grafana.service/grafana-admin-password";
+    grafanaSecretKeyContainerPath = "/run/credentials/grafana.service/grafana-secret-key";
     grafanaPort = config.services.grafana.settings.server.http_port;
     victoriaMetricsPort = 8428;
 
@@ -169,6 +171,7 @@ in
     (lib.mkIf cfgMonitor.enable {
       clan.core.vars.generators.clan-destiny-monfree = {
         files.grafana-admin-password.owner = "grafana";
+        files.grafana-secret-key.owner = "grafana";
         prompts.grafana-admin-password = {
           description = "The admin password to provision in Grafana (leave empty for autogeneration)";
           type = "hidden";
@@ -187,6 +190,8 @@ in
           if [ -z "$(trim < "$prompts/grafana-admin-password" | tee "$out/grafana-admin-password")" ]; then
             pwgen -sy 24 1 | trim > "$out/grafana-admin-password"
           fi
+
+          pwgen -sy 32 1 | trim > "$out/grafana-secret-key"
         '';
       };
 
@@ -203,6 +208,7 @@ in
         # This works with Grafana's $__file{} mechanism via ImportCredential.
         extraFlags = [
           "--load-credential=grafana-admin-password:${grafanaAdminPasswordHostPath}"
+          "--load-credential=grafana-secret-key:${grafanaSecretKeyHostPath}"
           "--load-credential=smtp-password:${smtpPasswordHostPath}"
         ];
         config =
@@ -238,6 +244,7 @@ in
             # Import the credential propagated by systemd-nspawn from the host.
             systemd.services.grafana.serviceConfig.ImportCredential = [
               "grafana-admin-password"
+              "grafana-secret-key"
               "smtp-password"
             ];
 
@@ -281,6 +288,7 @@ in
                 security = {
                   admin_email = lib.mkIf (cfgMonitor.adminEmail != null) cfgMonitor.adminEmail;
                   admin_password = "$__file{${grafanaAdminPasswordContainerPath}}";
+                  secret_key = "$__file{${grafanaSecretKeyContainerPath}}";
                   strict_transport_security = true;
                   cookie_secure = true;
                 };
