@@ -30,6 +30,7 @@
     monfree = ./monfree.nix;
     nginx = ./nginx.nix;
     nginx-nixos-proxy-cache = ./nginx-nixos-proxy-cache.nix;
+    nix-sandbox-ld = ./nix-sandbox-ld.nix;
     nix-settings = ./nix-settings.nix;
     nixpkgs = ./nixpkgs.nix;
     postfix-relay = ./postfix-relay.nix;

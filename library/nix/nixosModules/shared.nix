@@ -29,6 +29,7 @@ in
     self.nixosModules.monfree
     self.nixosModules.nginx
     self.nixosModules.nginx-nixos-proxy-cache
+    self.nixosModules.nix-sandbox-ld
     self.nixosModules.nix-settings
     self.nixosModules.nixpkgs
     self.nixosModules.postfix-relay
