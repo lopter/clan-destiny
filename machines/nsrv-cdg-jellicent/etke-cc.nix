@@ -4,18 +4,14 @@
 # - 8 GiB of memory;
 # - All host CPU cores;
 # - A macvtap interface on a VLAN over the LAN for bridged networking;
-# - A ZFS zvol as its root disk;
+# - A raw disk image on the NVMe SSD (Btrfs, nodatacow);
 # - Cloud-init (NoCloud) for first-boot provisioning;
 # - Only sshd listening on port 22.
 #
 # SSH host keys and a root keypair are generated via clan vars and injected
 # through cloud-init so the VM identity is reproducible across re-provisions.
 #
-# The zvol must be created before the first boot:
-#
-#   zfs create -V 30G jellicent-storage/vms/etke-cc
-#
-# Then run `init-etke-cc` on the host to write the Ubuntu cloud image to it.
+# Run `init-etke-cc` on the host to create the disk image before first boot.
 { config, lib, pkgs, ... }:
 let
   cfg = config.clan-destiny.etke-cc;
@@ -32,12 +28,12 @@ let
   vlanInterfaceName = "${lanInterface}.${toString vlanEtkeCc}";
   macvtapName = "macvtap-${vmName}";
 
-  zvolDevice = "/dev/zvol/jellicent-storage/vms/${vmName}";
+  diskDir = "/stash/volumes/qemu-${vmName}";
+  diskImage = "${diskDir}/disk.raw";
 
   ubuntuImage = pkgs.fetchurl {
     url = "https://cloud-images.ubuntu.com/releases/noble/release-20260225/ubuntu-24.04-server-cloudimg-amd64.img";
-    # Replace with the correct hash on first build (nix will tell you):
-    hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    hash = "sha256:08cv2sznq6ifvalpsaqv45qph66ifcdd6f5i8ms5r9d3x3sxk9ks";
   };
 
   authorizedKeys =
@@ -191,6 +187,14 @@ in
         macvtap = [ macvtapName ];
         linkConfig.RequiredForOnline = "no";
       };
+
+      networks."40-${macvtapName}" = {
+        matchConfig.Name = macvtapName;
+        linkConfig = {
+          ActivationPolicy = "up";
+          RequiredForOnline = "no";
+        };
+      };
     };
 
     # -- QEMU service -------------------------------------------------------
@@ -222,8 +226,7 @@ in
           cat ${userDataAfter}
         } > "$WORK/user-data"
 
-        (cd "$WORK" && ${lib.getExe pkgs.xorriso} \
-          -as genisoimage \
+        (cd "$WORK" && ${lib.getExe' pkgs.cdrkit "genisoimage"} \
           -output "$RUNTIME_DIRECTORY/seed.iso" \
           -volid cidata \
           -joliet \
@@ -250,12 +253,14 @@ in
           -m 8192 \
           -nographic \
           -serial mon:stdio \
-          -drive file=${zvolDevice},format=raw,if=virtio,cache=none,aio=native \
+          -drive file=${diskImage},format=raw,if=virtio,cache=none,aio=native \
           -drive file="$RUNTIME_DIRECTORY/seed.iso",format=raw,if=virtio,media=cdrom,readonly=on \
           -netdev tap,id=net0,fd=3 \
           -device virtio-net-pci,netdev=net0,mac="$MACADDR" \
           -qmp unix:"$RUNTIME_DIRECTORY/qmp.sock",server,nowait
       '';
+
+      unitConfig.ConditionPathExists = diskImage;
 
       serviceConfig = {
         Type = "simple";
@@ -265,13 +270,31 @@ in
       };
     };
 
-    # -- Helper to write the Ubuntu cloud image to the zvol -----------------
+    # Disable Btrfs CoW on the VM disk directory to prevent fragmentation:
+    systemd.tmpfiles.rules = [
+      "d ${diskDir} 0700 root root -"
+      "h ${diskDir} - - - - +C"
+    ];
+
+    # -- Helper to write the Ubuntu cloud image to the disk -----------------
 
     environment.systemPackages = [
       (pkgs.writeShellScriptBin "init-${vmName}" ''
         set -euo pipefail
-        echo "Writing Ubuntu cloud image to ${zvolDevice}..."
-        ${pkgs.qemu_kvm}/bin/qemu-img convert -O raw ${ubuntuImage} ${zvolDevice}
+
+        if [ -e ${diskImage} ]; then
+          echo "${diskImage} already exists, aborting."
+          echo "Remove it first if you want to re-initialize."
+          exit 1
+        fi
+
+        # Ensure the directory exists with nodatacow before writing:
+        systemd-tmpfiles --create
+
+        echo "Writing Ubuntu cloud image to ${diskImage}..."
+        ${pkgs.qemu_kvm}/bin/qemu-img convert -O raw ${ubuntuImage} ${diskImage}
+        ${pkgs.qemu_kvm}/bin/qemu-img resize -f raw ${diskImage} 200G
+
         echo "Done. The VM will start on next boot, or run:"
         echo "  systemctl start qemu-${vmName}"
       '')
