@@ -7,6 +7,7 @@
 
     clan-core.follows = "destiny-core/clan-core";
     # clan-core.url = "git+file:///stash/home/kal/cu/src/nix/clan-core?ref=lo-vars-recall-prompts";
+    # clan-core.url = "git+file:///Users/kal/src/nix/clan-core/main?ref=lo-mixed-systems";
     clan-core.inputs.nixpkgs.follows = "nixpkgs";
     clan-core.inputs.flake-parts.follows = "flake-parts";
 
@@ -45,6 +46,7 @@
     nix-auth.inputs.treefmt-nix.follows = "destiny-core/treefmt-nix";
 
     nixpkgs.follows = "destiny-core/nixpkgs";
+    # nixpkgs.url = "git+file:///Users/kal/src/nix/nixpkgs/nixos-unstable-lo-patches";
     nixpkgs-unfree.follows = "destiny-core/nixpkgs-unfree";
 
     nixpkgs-stable.url = "git+https://github.com/NixOS/nixpkgs?ref=nixos-25.11&shallow=1";
