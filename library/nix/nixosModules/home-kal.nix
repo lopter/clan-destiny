@@ -76,6 +76,8 @@ in
       ...
     }:
     {
+      nixpkgs.overlays = import (destiny-core + "/third_party/overlays.nix");
+
       catppuccin.enable = true;
       catppuccin.flavor = "latte";
       catppuccin.firefox.profiles.default.enable = false;
@@ -1136,24 +1138,6 @@ in
           set -g escape-time 10
         '';
       };
-
-      programs.wezterm = {
-        enable = true;
-        enableBashIntegration = true;
-        enableZshIntegration = true;
-        extraConfig = ''
-          -- `config` is a config_builder() table created by catppuccin's
-          -- generated preamble in wezterm.lua (catppuccin.wezterm.apply):
-          config.font = wezterm.font_with_fallback({
-            'Inconsolata',
-            'DejaVu Sans Mono',
-          })
-          config.font_size = 16
-
-          return config
-        '';
-      };
-      catppuccin.wezterm.apply = true;
 
       programs.zoxide = {
         enable = true;

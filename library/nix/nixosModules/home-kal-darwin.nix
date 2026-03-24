@@ -41,6 +41,11 @@ in
         restart_service = "changed";
       }
     ];
+    casks = [
+      {
+        name = "tidal";
+      }
+    ];
   };
 
   users.users."${user}".home = "/Users/${user}";
@@ -114,6 +119,13 @@ in
               text = "#000000";
               background = "#c6d0f5";
             };
+            # Catppuccin maps peach and rosewater to indexed colors 16
+            # and 17; replace with Frappe Overlay1 and Frappe Text to
+            # keep the cool-toned palette consistent over SSH.
+            indexed_colors = [
+              { index = 16; color = "#838ba7"; }
+              { index = 17; color = "#ffffff"; }
+            ];
           };
           keyboard.bindings = [
             # Mac os bindings, see also https://superuser.com/questions/1657097/bash-on-macos-altd-inserts-%E2%88%82-instead-of-removing-word
@@ -126,6 +138,110 @@ in
           ];
         };
       };
+
+      programs.wezterm = {
+        enable = true;
+        enableBashIntegration = true;
+        enableZshIntegration = true;
+        extraConfig = ''
+          -- `config` is a config_builder() table created by catppuccin's
+          -- generated preamble in wezterm.lua (catppuccin.wezterm.apply):
+          config.font = wezterm.font_with_fallback({
+            { family = 'Inconsolata', weight = 'Medium' },
+            'FreeMono',
+          })
+          config.font_size = 16
+          config.scrollback_lines = 10000
+          config.custom_block_glyphs = true
+          config.custom_braille_glyphs = false
+          config.debug_key_events = true
+          config.freetype_load_target = 'HorizontalLcd'
+          config.freetype_render_target = 'HorizontalLcd'
+          config.stretch_fancy_tab_bar = true
+
+          -- Light theme: black text on white background, grey cursor,
+          -- light blue selection, light tab bar (Catppuccin Latte palette).
+          config.colors = {
+            background = '#ffffff',
+            foreground = '#000000',
+            cursor_bg = '#838ba7',
+            cursor_fg = '#000000',
+            selection_bg = '#c6d0f5',
+            selection_fg = '#000000',
+            -- Catppuccin maps peach and rosewater to indexed colors 16
+            -- and 17; replace with Frappe Overlay1 and Frappe Text to
+            -- keep the cool-toned palette consistent over SSH.
+            indexed = { [16] = '#838ba7', [17] = '#ffffff' },
+            tab_bar = {
+              background = '#e6e9ef',
+              active_tab = {
+                bg_color = '#ffffff',
+                fg_color = '#000000',
+              },
+              inactive_tab = {
+                bg_color = '#e6e9ef',
+                fg_color = '#6c6f85',
+              },
+              inactive_tab_hover = {
+                bg_color = '#ccd0da',
+                fg_color = '#000000',
+              },
+              new_tab = {
+                bg_color = '#e6e9ef',
+                fg_color = '#6c6f85',
+              },
+              new_tab_hover = {
+                bg_color = '#ccd0da',
+                fg_color = '#000000',
+              },
+            },
+          }
+          config.window_frame = {
+            active_titlebar_bg = '#e6e9ef',
+            inactive_titlebar_bg = '#e6e9ef',
+            font_size = 14,
+          }
+
+          -- Konsole (KDE Plasma) keybindings:
+          local act = wezterm.action
+          config.keys = {
+            { key = 'c', mods = 'CTRL|SHIFT', action = act.CopyTo 'Clipboard' },
+            { key = 'v', mods = 'CTRL|SHIFT', action = act.PasteFrom 'Clipboard' },
+            { key = 't', mods = 'CTRL|SHIFT', action = act.SpawnTab 'CurrentPaneDomain' },
+            { key = 'w', mods = 'CTRL|SHIFT', action = act.CloseCurrentTab { confirm = true } },
+            { key = 'n', mods = 'CTRL|SHIFT', action = act.SpawnWindow },
+            { key = 'e', mods = 'CTRL|SHIFT', action = act.TogglePaneZoomState },
+            { key = 'f', mods = 'CTRL|SHIFT', action = act.Search 'CurrentSelectionOrEmptyString' },
+            { key = 'LeftArrow', mods = 'SHIFT', action = act.ActivateTabRelative(-1) },
+            { key = 'RightArrow', mods = 'SHIFT', action = act.ActivateTabRelative(1) },
+            { key = 'LeftArrow', mods = 'CTRL|SHIFT', action = act.MoveTabRelative(-1) },
+            { key = 'RightArrow', mods = 'CTRL|SHIFT', action = act.MoveTabRelative(1) },
+            { key = '=', mods = 'CTRL', action = act.IncreaseFontSize },
+            { key = '-', mods = 'CTRL', action = act.DecreaseFontSize },
+            { key = '0', mods = 'CTRL', action = act.ResetFontSize },
+            { key = 'PageUp', mods = 'SHIFT', action = act.ScrollByPage(-1) },
+            { key = 'PageDown', mods = 'SHIFT', action = act.ScrollByPage(1) },
+            { key = 'UpArrow', mods = 'SHIFT', action = act.ScrollByLine(-1) },
+            { key = 'DownArrow', mods = 'SHIFT', action = act.ScrollByLine(1) },
+            -- Split panes (Konsole: Ctrl+(  /  Ctrl+) )
+            { key = '(', mods = 'CTRL|SHIFT', action = act.SplitHorizontal { domain = 'CurrentPaneDomain' } },
+            { key = ')', mods = 'CTRL|SHIFT', action = act.SplitVertical { domain = 'CurrentPaneDomain' } },
+            -- Direct tab access (Konsole: Alt+1…9)
+            { key = '1', mods = 'ALT', action = act.ActivateTab(0) },
+            { key = '2', mods = 'ALT', action = act.ActivateTab(1) },
+            { key = '3', mods = 'ALT', action = act.ActivateTab(2) },
+            { key = '4', mods = 'ALT', action = act.ActivateTab(3) },
+            { key = '5', mods = 'ALT', action = act.ActivateTab(4) },
+            { key = '6', mods = 'ALT', action = act.ActivateTab(5) },
+            { key = '7', mods = 'ALT', action = act.ActivateTab(6) },
+            { key = '8', mods = 'ALT', action = act.ActivateTab(7) },
+            { key = '9', mods = 'ALT', action = act.ActivateTab(8) },
+          }
+
+          return config
+        '';
+      };
+      catppuccin.wezterm.apply = true;
 
       programs.fzf.fileWidgetCommand = "rg --files --follow 2>&-";
 

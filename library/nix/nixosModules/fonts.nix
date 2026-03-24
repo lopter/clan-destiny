@@ -12,6 +12,7 @@
     nerd-fonts.fira-mono
     nerd-fonts.inconsolata
     nerd-fonts.monofur
+    freefont_ttf
     vista-fonts
   ];
 }

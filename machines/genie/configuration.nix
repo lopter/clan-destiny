@@ -1,6 +1,6 @@
-{ self, lib, config, ... }:
+{ self, config, ... }:
 let
-  inherit (self.inputs) destiny-core destiny-config home-manager;
+  inherit (self.inputs) destiny-core home-manager;
   inherit (config.clan-destiny.typed-tags) knownHosts;
   hostName = config.networking.hostName;
   hostDetails = knownHosts.${hostName};
@@ -37,6 +37,13 @@ in
   };
 
   nixpkgs.hostPlatform = "aarch64-darwin";
+
+  nix.linux-builder = {
+    enable = true;
+    systems = [ "aarch64-linux" ];
+    maxJobs = 4;
+  };
+
   system.configurationRevision = self.rev or self.dirtyRev or null;
   system.stateVersion = 6;
 }
