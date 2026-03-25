@@ -89,6 +89,7 @@ in
         ])
         ++ (with destiny-core.packages.${system}; [
           toolbelt
+          claude-sandbox
         ])
         ++ [
           (pkgs.callPackage "${nixos-t2-iso}/nix/pkgs/firmware-script.nix" { })
