@@ -8,22 +8,20 @@
 # - Cloud-init (NoCloud) for first-boot provisioning;
 # - Only sshd listening on port 22.
 #
-# SSH host keys and a root keypair are generated via clan vars and injected
-# through cloud-init so the VM identity is reproducible across re-provisions.
+# SSH host keys are generated via clan vars and injected through cloud-init
+# so the VM identity is reproducible across re-provisions.
 #
 # Run `init-etke-cc` on the host to create the disk image before first boot.
 { config, lib, pkgs, ... }:
 let
   cfg = config.clan-destiny.etke-cc;
-  inherit (config.clan-destiny.typed-tags) interfacesByRole knownSshKeys;
+  inherit (config.clan-destiny.typed-tags) interfacesByRole;
 
   vmName = "etke-cc";
   vlanEtkeCc = cfg.vlanId;
 
   vars = config.clan.core.vars.generators;
   sshdHostKeyVar = "clan-destiny-${vmName}-sshd-host-identity";
-  rootSshKeyVar = "clan-destiny-${vmName}-root-ssh-identity";
-
   lanInterface = builtins.head interfacesByRole.lan;
   vlanInterfaceName = "${lanInterface}.${toString vlanEtkeCc}";
   macvtapName = "macvtap-${vmName}";
@@ -36,74 +34,35 @@ let
     hash = "sha256:08cv2sznq6ifvalpsaqv45qph66ifcdd6f5i8ms5r9d3x3sxk9ks";
   };
 
-  authorizedKeys =
-    [ vars.${rootSshKeyVar}.files.publicKey.value ]
-    ++ builtins.attrValues knownSshKeys;
-
-  authorizedKeysYaml = lib.concatMapStringsSep "\n"
-    (key: "      - ${key}")
-    authorizedKeys;
-
-  metaDataFile = pkgs.writeText "${vmName}-cloud-init-meta-data" (builtins.toJSON {
-    instance-id = vmName;
-    local-hostname = vmName;
-  });
-
-  networkConfigFile = pkgs.writeText "${vmName}-cloud-init-network-config" ''
-    version: 2
-    ethernets:
-      id0:
-        match:
-          driver: virtio_net
-        dhcp4: true
-        dhcp6: true
-  '';
-
-  # user-data is split in two halves; the SSH host keys from clan vars are
-  # inserted between them at service start time:
-  userDataBefore = pkgs.writeText "${vmName}-cloud-init-user-data-before" ''
-    #cloud-config
-    hostname: ${vmName}
-    manage_etc_hosts: true
-
-    users:
-      - name: root
-        lock_passwd: true
-        ssh_authorized_keys:
-    ${authorizedKeysYaml}
-
-    disable_root: false
-    ssh_pwauth: false
-
-    ssh_keys:
-      ed25519_private: |
-  '';
-
-  userDataAfter = pkgs.writeText "${vmName}-cloud-init-user-data-after" ''
-
-    runcmd:
-      - systemctl disable --now snapd.service snapd.socket snapd.seeded.service || true
-      - systemctl disable --now multipathd.service multipathd.socket || true
-      - systemctl disable --now ModemManager.service || true
-      - systemctl disable --now networkd-dispatcher.service || true
-      - apt-get purge -y snapd modemmanager || true
-
-    package_update: true
-    package_upgrade: true
-    packages:
-      - qemu-guest-agent
-
-    power_state:
-      mode: reboot
-      condition: true
-  '';
+  genSeedIso = pkgs.writers.writePython3Bin "gen-seed-iso-${vmName}" {
+    flakeIgnore = [ "E501" ];
+    makeWrapperArgs = [
+      "--set" "VM_NAME" vmName
+      "--set" "SSHD_PRIVATE_KEY_PATH" "${vars.${sshdHostKeyVar}.files.privateKey.path}"
+      "--set" "SSHD_PUBLIC_KEY_PATH" "${vars.${sshdHostKeyVar}.files.publicKey.path}"
+      "--set" "ROOT_AUTHORIZED_KEYS_FILE" "${pkgs.writeText "${vmName}-root-authorized-keys" cfg.rootAuthorizedKeys}"
+      "--prefix" "PATH" ":" "${lib.makeBinPath [ pkgs.cdrkit ]}"
+    ];
+  } (builtins.readFile ./gen-seed-iso.py);
 in
 {
   options.clan-destiny.etke-cc = {
     vlanId = lib.mkOption {
       type = lib.types.ints.between 1 4094;
-      default = 3;
       description = "VLAN ID for the ${vmName} VM's macvtap interface.";
+    };
+    macAddress = lib.mkOption {
+      type = lib.types.strMatching "^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$";
+      description = ''
+        Locally administered unicast MAC address for the ${vmName} VM's
+        macvtap interface. Generate one with:
+
+            python3 -c "import secrets; b = secrets.token_bytes(6); print(f'{(b[0] & 0xFC) | 0x02:02x}:' + ':'.join(f'{x:02x}' for x in b[1:]))"
+      '';
+    };
+    rootAuthorizedKeys = lib.mkOption {
+      type = lib.types.lines;
+      description = "SSH public keys authorized to log in as root on the ${vmName} VM.";
     };
   };
 
@@ -117,8 +76,6 @@ in
         '';
       }
     ];
-
-    # -- Vars generators ---------------------------------------------------
 
     clan.core.vars.generators = {
       ${sshdHostKeyVar} = {
@@ -134,21 +91,7 @@ in
         '';
       };
 
-      ${rootSshKeyVar} = {
-        files = {
-          publicKey.secret = false;
-          privateKey = { };
-        };
-        runtimeInputs = pkgs: [ pkgs.openssh ];
-        script = ''
-          ssh-keygen -t ed25519 -N "" -C "root@${vmName}" -f "$out/key"
-          mv "$out/key" "$out/privateKey"
-          mv "$out/key.pub" "$out/publicKey"
-        '';
-      };
     };
-
-    # -- Networking (systemd-networkd) --------------------------------------
 
     systemd.network = {
       netdevs."20-vlan-${vmName}" = {
@@ -163,6 +106,7 @@ in
         netdevConfig = {
           Name = macvtapName;
           Kind = "macvtap";
+          MACAddress = cfg.macAddress;
         };
         extraConfig = ''
           [MACVTAP]
@@ -197,8 +141,6 @@ in
       };
     };
 
-    # -- QEMU service -------------------------------------------------------
-
     systemd.services."qemu-${vmName}" = {
       description = "QEMU Ubuntu VM: ${vmName}";
       after = [ "network-online.target" ];
@@ -207,31 +149,17 @@ in
 
       path = with pkgs; [
         coreutils
-        gnused
         qemu_kvm
+        socat
       ];
 
-      preStart = ''
-        WORK=$(mktemp -d)
-        trap 'rm -rf "$WORK"' EXIT
+      preStart = "${genSeedIso}/bin/gen-seed-iso-${vmName}";
 
-        cp ${metaDataFile} "$WORK/meta-data"
-        cp ${networkConfigFile} "$WORK/network-config"
-
-        {
-          cat ${userDataBefore}
-          sed 's/^/    /' ${vars.${sshdHostKeyVar}.files.privateKey.path}
-          printf '  ed25519_public: '
-          cat ${vars.${sshdHostKeyVar}.files.publicKey.path}
-          cat ${userDataAfter}
-        } > "$WORK/user-data"
-
-        (cd "$WORK" && ${lib.getExe' pkgs.cdrkit "genisoimage"} \
-          -output "$RUNTIME_DIRECTORY/seed.iso" \
-          -volid cidata \
-          -joliet \
-          -rock \
-          .)
+      preStop = ''
+        socat -t 5 - UNIX-CONNECT:"$RUNTIME_DIRECTORY/qmp.sock" <<CMDS
+        {"execute": "qmp_capabilities"}
+        {"execute": "system_powerdown"}
+        CMDS
       '';
 
       script = ''
@@ -257,14 +185,18 @@ in
           -drive file="$RUNTIME_DIRECTORY/seed.iso",format=raw,if=virtio,media=cdrom,readonly=on \
           -netdev tap,id=net0,fd=3 \
           -device virtio-net-pci,netdev=net0,mac="$MACADDR" \
-          -qmp unix:"$RUNTIME_DIRECTORY/qmp.sock",server,nowait
+          -qmp unix:"$RUNTIME_DIRECTORY/qmp.sock",server,nowait \
+          -chardev socket,id=serial1,path="$RUNTIME_DIRECTORY/console.sock",server=on,wait=off \
+          -serial chardev:serial1
       '';
 
       unitConfig.ConditionPathExists = diskImage;
 
       serviceConfig = {
-        Type = "simple";
+        Type = "exec";
         RuntimeDirectory = "qemu-${vmName}";
+        KillMode = "none";
+        TimeoutStopSec = 120;
         Restart = "on-failure";
         RestartSec = 10;
       };
@@ -275,8 +207,6 @@ in
       "d ${diskDir} 0700 root root -"
       "h ${diskDir} - - - - +C"
     ];
-
-    # -- Helper to write the Ubuntu cloud image to the disk -----------------
 
     environment.systemPackages = [
       (pkgs.writeShellScriptBin "init-${vmName}" ''
@@ -298,6 +228,15 @@ in
         echo "Done. The VM will start on next boot, or run:"
         echo "  systemctl start qemu-${vmName}"
       '')
+
+      (pkgs.writeShellApplication {
+        name = "console-${vmName}";
+        runtimeInputs = [ pkgs.socat ];
+        text = ''
+          exec socat -,rawer,escape=0x1d \
+            UNIX-CONNECT:/run/qemu-${vmName}/console.sock
+        '';
+      })
     ];
   };
 }
