@@ -551,6 +551,7 @@ in
           "**/.idea/"
 
           # files
+          "**/CLAUDE.md"
           "bazel-*"
           "result*"
           "Session.vim"
