@@ -135,7 +135,7 @@
                 "nsrv-cdg-jellicent"
                 "nsrv-cfr-scylla"
                 "rpi-cdg-hass"
-                "wks-sfo-quark"
+                "nsrv-cfr2-mulogo"
                 "wks-sfo-wintermute"
               ];
               mkMachine =
