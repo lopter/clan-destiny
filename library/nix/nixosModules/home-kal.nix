@@ -13,10 +13,8 @@ let
     ;
   inherit (destiny-core.lib) attrsToEnvironmentString;
   inherit (config.lib.clan-destiny) usergroups;
-  inherit (pkgs.stdenv.hostPlatform) system;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin system;
   inherit (config.networking) hostName;
-
-  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 
   user = "kal";
   userAuthorizedSSHKey = config.clan-destiny.typed-tags.knownSshKeys.louisGPGAuthKey;
@@ -552,6 +550,7 @@ in
 
           # files
           "**/CLAUDE.md"
+          "**/*.claude.md"
           "bazel-*"
           "result*"
           "Session.vim"
