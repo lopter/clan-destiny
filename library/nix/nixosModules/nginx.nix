@@ -119,6 +119,17 @@ in
       };
     };
 
+    # Retry forever with exponential backoff:
+    systemd.services.nginx = {
+      startLimitIntervalSec = 0;
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartSec = "2s";
+        RestartSteps = 10;
+        RestartMaxDelaySec = "60s";
+      };
+    };
+
     security.dhparams.enable = true;
 
     services.nginx = {
