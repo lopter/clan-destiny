@@ -2,6 +2,15 @@
 {
   flake.lib.mkSyncthingInitIgnoreService = (import ./mkSyncthingInitIgnoreService.nix) lib;
   flake.lib.zoneFromHostname = import ./zoneFromHostname.nix;
+  # Generate a locally-administered unicast MAC address deterministically
+  # from a hostname. Uses the first 5 octets of a SHA-256 hash, prefixed
+  # with 02: (locally-administered, unicast).
+  flake.lib.mkLocalVirtualMac = hostname:
+    let
+      hash = builtins.hashString "sha256" hostname;
+      octets = map (i: builtins.substring (i * 2) 2 hash) [ 0 1 2 3 4 ];
+    in
+      "02:" + lib.concatStringsSep ":" octets;
   # Get the partition of the given number for the given storage device. Expand
   # to the correct path whether devices are addressed using /dev/disk/by- or
   # using something of the like of /dev/sda:

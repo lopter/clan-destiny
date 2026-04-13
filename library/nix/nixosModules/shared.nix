@@ -69,7 +69,7 @@ in
     i18n.defaultLocale = "en_US.UTF-8";
 
     lib.clan-destiny = {
-      inherit (self.lib) zoneFromHostname;
+      inherit (self.lib) zoneFromHostname mkLocalVirtualMac;
 
       mkContainer =
       let

@@ -1,5 +1,6 @@
 { config, lib, self, ... }:
 let
+  inherit (self.lib) mkLocalVirtualMac;
   inherit (self.inputs.destiny-config.lib) usergroups;
 
   cfg = config.clan-destiny.containers;
@@ -43,7 +44,17 @@ in
           name = "40-mv-${ifname}";
           value = {
             matchConfig.Name = "mv-${ifname}";
-            networkConfig.DHCP = "yes";
+            # Set the MAC address via the [Link] section of the .network file
+            # rather than a .link file, because .link files are processed by
+            # udev which does not run inside systemd-nspawn containers.
+            linkConfig = {
+              MACAddress = mkLocalVirtualMac config.networking.hostName;
+            };
+            networkConfig = {
+              DHCP = "yes";
+              IPv6LinkLocalAddressGenerationMode = "eui64";
+              IPv6PrivacyExtensions = "no";
+            };
             dhcpV4Config.ClientIdentifier = "mac";
           };
         };
