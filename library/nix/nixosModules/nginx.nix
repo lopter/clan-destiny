@@ -121,12 +121,12 @@ in
 
     # Retry forever with exponential backoff:
     systemd.services.nginx = {
-      startLimitIntervalSec = 0;
+      startLimitIntervalSec = lib.mkForce 0;
       serviceConfig = {
-        Restart = "on-failure";
-        RestartSec = "2s";
-        RestartSteps = 10;
-        RestartMaxDelaySec = "60s";
+        Restart = lib.mkForce "on-failure";
+        RestartSec = lib.mkForce "2s";
+        RestartSteps = lib.mkForce 10;
+        RestartMaxDelaySec = lib.mkForce "60s";
       };
     };
 
