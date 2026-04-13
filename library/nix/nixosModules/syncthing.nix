@@ -1,6 +1,6 @@
 { config, lib, pkgs, self, ... }:
 let
-  inherit (self.inputs.destiny-config.lib) popAddresses usergroups;
+  inherit (self.inputs.destiny-config.lib) popAddresses ports usergroups;
   inherit (config.networking) hostName domain;
   inherit (pkgs.stdenv.hostPlatform) system;
   inherit (config.clan-destiny.typed-tags) addrsByInterface;
@@ -39,6 +39,8 @@ let
   in
     acc ++ [ (lib.nameValuePair userName vethDetails) ];
   vethsByUser = builtins.listToAttrs (builtins.foldl' mkVethPair [ ] cfg.createUserAccounts);
+
+  syncthingPortByUser = ports.syncthing.users;
 in
 {
   imports = [
@@ -114,6 +116,8 @@ in
             varGeneratorName = "clan-destiny-syncthing-account-${name}";
             syncthingVars = config.clan.core.vars.generators.${varGeneratorName};
             veth = vethsByUser.${name};
+            syncthingPort = syncthingPortByUser.${name}
+              or (throw "no port assigned for syncthing user '${name}' in destiny-config ports.syncthing.users");
             syncthingUserFolder = "/stash/home/${name}/syncthing";
             syncthingUserVolume = "/stash/volumes/syncthing/${name}";
           in
@@ -156,7 +160,7 @@ in
                   cert = certContainerPath;
                   key = keyContainerPath;
                   apiKeyFile = apiKeyContainerPath;
-                  openDefaultPorts = true;
+                  openDefaultPorts = false;
                   overrideDevices = false; # let users manage their devices
                   overrideFolders = false;
                   settings = {
@@ -164,6 +168,11 @@ in
                     options = {
                       urAccepted = -1;
                       localAnnounceEnabled = true;
+                      relaysEnabled = false;
+                      listenAddresses = [
+                        "tcp://0.0.0.0:${toString syncthingPort}"
+                        "quic://0.0.0.0:${toString syncthingPort}"
+                      ];
                     };
                     "defaults/ignores".lines = [
                       "#include ignore-patterns.txt"
@@ -208,6 +217,8 @@ in
 
                 networking.firewall = {
                   enable = true;
+                  allowedTCPPorts = [ syncthingPort ];
+                  allowedUDPPorts = [ syncthingPort 21027 ];
                   # The host will proxy traffic to the GUI
                   # so allow access from the host:
                   extraInputRules = ''
@@ -218,8 +229,11 @@ in
               };
           };
         };
+        containers = builtins.listToAttrs (map mkContainerForUser cfg.createUserAccounts);
+        portsList = map (name: "${name}=${toString syncthingPortByUser.${name}}") cfg.createUserAccounts;
+        msg = "INFO: Creating ${toString (builtins.length cfg.createUserAccounts)} syncthing containers, ports: ${lib.concatStringsSep ", " portsList}";
       in
-        builtins.listToAttrs (map mkContainerForUser cfg.createUserAccounts);
+        builtins.trace msg containers;
 
       # Use PAM to authenticate syncthing users until
       # we get something more approriate like kanidm.
