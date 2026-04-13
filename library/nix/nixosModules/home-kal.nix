@@ -104,6 +104,7 @@ in
           direnv
           entr
           # discord
+          ffmpeg
           # fzf
           gh
           git-spice
@@ -421,13 +422,13 @@ in
                   definedAliases = [ "np" ];
                 };
                 "Nixpkgs PR tracker" = {
-                  urls = [ { template = "https://nixpkgs-tracker.ocfox.me/?pr={searchTerms}"; } ];
+                  urls = [ { template = "https://ocfox.me/nixpkgs-tracker?pr={searchTerms}"; } ];
                   icon = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
                   definedAliases = [ "nt" ];
                 };
                 "NixOS Wiki" = {
-                  urls = [ { template = "https://nixos.wiki/index.php?title=Special:Search&search={searchTerms}"; } ];
-                  icon = "https://nixos.wiki/favicon.png";
+                  urls = [ { template = "https://wiki.nixos.org/w/index.php?search={searchTerms}"; } ];
+                  icon = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
                   definedAliases = [ "nw" ];
                 };
                 "Noogles" = {
