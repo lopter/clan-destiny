@@ -153,6 +153,7 @@ in
         ]
         ++ (with llm-agents.packages.${system}; [
           claude-code
+          opencode
         ]);
 
       nixpkgs.config = nixpkgsCfg;
@@ -642,12 +643,12 @@ in
         };
         inlay-hint-nvim = pkgs.vimUtils.buildVimPlugin rec {
           pname = "inlay-hint.nvim";
-          version = "1.1.0";
+          version = "1.2.0";
           src = pkgs.fetchFromGitHub {
             owner = "felpafel";
             repo = "inlay-hint.nvim";
             tag = "v${version}";
-            hash = "sha256-B2Y1Qls6R+F9Ws4pKMleGP7ISEybq3VxZZAMkqEdR5E=";
+            hash = "sha256-bo3threhx3HWxaGUBV54iK0y5OXnbKsgHudoEtZUauE=";
           };
         };
         usePlugin = plugin: { type ? "lua", config }: { inherit plugin type config; };
