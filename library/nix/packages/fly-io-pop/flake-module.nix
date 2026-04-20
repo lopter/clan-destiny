@@ -39,6 +39,7 @@ in
             systemdSupport = false;
             pamSupport = false;
             nlsSupport = false;
+            withLastlog = false;
           });
           procps = pkgs.procps.override (_prev: {
             withSystemd = false;
@@ -97,6 +98,7 @@ in
               strace
               sysstat
               tcpdump
+              tinyproxy
               (tmux.override (_prev: {
                 withSystemd = false;
                 withSixel = false;
@@ -238,6 +240,15 @@ in
                         exec ${blogon}/bin/blogon
                       ''}";
                       depends_on.postInit.condition = "process_completed_successfully";
+                      availability.restart = "always";
+                    };
+                    tinyproxy = {
+                      command = "runas tinyproxy ${startTinyproxy}";
+                      depends_on = {
+                        postInit.condition = "process_completed_successfully";
+                        tailscaled.condition = "process_healthy";
+                        tailscaled-autoconnect.condition = "process_completed_successfully";
+                      };
                       availability.restart = "always";
                     };
                   }
@@ -397,6 +408,28 @@ in
                 server-key-file: /var/lib/unbound/unbound_server.key
             '';
           };
+          tinyproxyBaseConfig = pkgs.writeText "tinyproxy-base.conf" ''
+            Port ${toString destiny-config.lib.ports.tinyproxy}
+            Timeout 600
+            MaxClients 50
+            DisableViaHeader Yes
+            # Only allow connections from the tailnet CGNAT range:
+            Allow 100.64.0.0/10
+            LogFile "/var/log/tinyproxy/tinyproxy.log"
+          '';
+          startTinyproxy = pkgs.writeShellScript "start-tinyproxy" ''
+            TS_IP="$(${tailscale}/bin/tailscale ip -4)"
+            if [ -z "$TS_IP" ]; then
+              echo >&2 "start-tinyproxy: could not determine tailscale IPv4 address"
+              exit 1
+            fi
+            printf "start-tinyproxy: listening on %s:%d\n" "$TS_IP" "${toString destiny-config.lib.ports.tinyproxy}"
+            {
+              printf 'Listen %s\n' "$TS_IP"
+              cat ${tinyproxyBaseConfig}
+            } >/run/tinyproxy/tinyproxy.conf
+            exec ${pkgs.tinyproxy}/bin/tinyproxy -d -c /run/tinyproxy/tinyproxy.conf
+          '';
           nginxConfig = pkgs.writers.writeNginxConfig "nginx.conf" (''
             pid ${nginxPidFile};
             error_log stderr;
@@ -524,9 +557,11 @@ in
             runtimeInputs = with pkgs; [ coreutils ];
             text =
               let
-                inherit (destiny-config.lib.usergroups.users) blogon nginx unbound;
+                inherit (destiny-config.lib.usergroups.users) blogon nginx tinyproxy unbound;
                 nginxUid = builtins.toString nginx.uid;
                 nginxGid = builtins.toString nginx.gid;
+                tinyproxyUid = builtins.toString tinyproxy.uid;
+                tinyproxyGid = builtins.toString tinyproxy.gid;
                 unboundUid = builtins.toString unbound.uid;
                 unboundGid = builtins.toString unbound.gid;
               in
@@ -592,6 +627,7 @@ in
                 install -d -o ${nginxUid} -g ${nginxGid} /run/nginx/{client_body,proxy,fastcgi,uwsgi,scgi}
                 install -d -o ${nginxUid} -g ${nginxGid} -m 700 /run/nginx-vault-agent
                 install -d /run/tailscale
+                install -d -o ${tinyproxyUid} -g ${tinyproxyGid} -m 700 /run/tinyproxy
 
                 install -d /var/empty
 
@@ -620,6 +656,7 @@ in
 
                 install -d -m 700 /var/log/process-compose
                 install -d -o ${nginxUid} -g ${nginxGid} /var/log/nginx
+                install -d -o ${tinyproxyUid} -g ${tinyproxyGid} /var/log/tinyproxy
 
                 [ -f /var/ssh/ssh_host_ed25519_key ] || {
                   echo "Generating new SSH Host identity"
