@@ -9,7 +9,7 @@
 let
   inherit (self.inputs.destiny-core.packages.${system}) monfree;
   inherit (pkgs.stdenv.hostPlatform) system;
-  inherit (config.lib.clan-destiny) mkContainer usergroups;
+  inherit (config.lib.clan-destiny) mkContainer ports usergroups;
   inherit (config.clan-destiny.typed-tags) interfacesByRole;
 in
 {
@@ -26,7 +26,7 @@ in
       };
       port = lib.mkOption {
         type = lib.types.port;
-        default = 9091;
+        default = ports.monfree.exporter;
       };
       address = lib.mkOption {
         type = lib.types.nonEmptyStr;
@@ -48,6 +48,11 @@ in
       guiVirtualHost = lib.mkOption {
         description = "The hostname/domain on which the web UI is exposed";
         type = lib.types.nonEmptyStr;
+      };
+      guiPort = lib.mkOption {
+        description = "The port on which the web UI is exposed";
+        type = lib.types.port;
+        default = ports.monfree.monitor;
       };
       adminEmail = lib.mkOption {
         description = "Admin email for Grafana";
@@ -281,7 +286,7 @@ in
               };
               settings = {
                 server = {
-                  root_url = "https://${cfgMonitor.guiVirtualHost}/";
+                  root_url = "https://${cfgMonitor.guiVirtualHost}:${toString cfgMonitor.guiPort}/";
                   http_addr = "0.0.0.0";
                   enable_gzip = true;
                 };

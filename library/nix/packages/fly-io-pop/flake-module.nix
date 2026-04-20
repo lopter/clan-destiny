@@ -1,9 +1,13 @@
-{ self, ... }:
+{ lib, self, ... }:
 let
   inherit (self.inputs) clan-core destiny-config destiny-core;
   clan-destiny = self;
 
-  ports = {
+  clanPorts = [
+    "monfree"
+  ];
+  extraPorts = lib.mapAttrsRecursive toString (lib.getAttrs clanPorts destiny-config.lib.ports);
+  ports = extraPorts // {
     process-compose = "1100";
     nginx = "1101";
     nginx-https = "1102";
