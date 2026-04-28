@@ -551,6 +551,7 @@ in
           "**/.idea/"
 
           # files
+          "**/AGENTS.md"
           "**/CLAUDE.md"
           "**/*.claude.md"
           "bazel-*"
