@@ -1068,13 +1068,31 @@ in
             call system('printf "' . github_permalink . '" | ${clipboardCmd}')
           endfunction
 
+          function LocalPath()
+            let current_file = expand("%:p")
+            let current_line = line(".")
+
+            let git_root = system("git rev-parse --show-toplevel")
+            let git_root = substitute(git_root, '\n\+$', ''', ''')
+
+            let relative_file_path = substitute(current_file, '^' . git_root . '/', ''', ''')
+
+            return relative_file_path . ":" . current_line
+          endfunction
+
+          function CopyLocalPath()
+            let local_path = LocalPath()
+            call system('printf "' . local_path . '" | ${clipboardCmd}')
+          endfunction
+
           """ Mappings
 
           noremap Q gq
           noremap <Leader>t "*
           noremap <Leader>d "+
           noremap <silent> <Leader>n :call ToggleLineNumbers()<CR>
-          noremap <silent> <Leader>l :call CopyGithubPermalink()<CR>
+          noremap <silent> <Leader>lw :call CopyGithubPermalink()<CR>
+          noremap <silent> <Leader>ll :call CopyLocalPath()<CR>
           noremap <silent> <Leader>h :set invhlsearch<CR>
           noremap <silent> <Leader>w :set invwrap<CR>
           noremap <silent> <Leader>c :set invcursorcolumn<CR>
