@@ -33,6 +33,7 @@
     nix-sandbox-ld = ./nix-sandbox-ld.nix;
     nix-settings = ./nix-settings.nix;
     nixpkgs = ./nixpkgs.nix;
+    pihole-ftl = ./pihole-ftl.nix;
     postfix-relay = ./postfix-relay.nix;
     r8125 = ./r8125.nix;
     remote-builder = ./remote-builder.nix;

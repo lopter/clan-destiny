@@ -132,6 +132,7 @@
                 "trifle-nebula"
                 "lady-3jane"
                 "nsrv-sfo-ashpool"
+                "nsrv-sfo-jaguar"
                 "nsrv-cdg-jellicent"
                 "nsrv-cfr-scylla"
                 "rpi-cdg-hass"

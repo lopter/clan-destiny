@@ -32,12 +32,14 @@ in
     self.nixosModules.nix-sandbox-ld
     self.nixosModules.nix-settings
     self.nixosModules.nixpkgs
+    self.nixosModules.pihole-ftl
     self.nixosModules.postfix-relay
     self.nixosModules.remote-builder
     self.nixosModules.ssh
     self.nixosModules.starrs-gate
     self.nixosModules.syncthing
     self.nixosModules.typed-tags
+    self.nixosModules.unbound
     self.nixosModules.usergroups
     self.nixosModules.vault
   ];

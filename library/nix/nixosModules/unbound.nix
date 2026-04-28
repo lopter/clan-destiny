@@ -14,7 +14,7 @@
       msg-cache-slabs = 4;
       rrset-cache-size = "16m";
       rrset-cache-slabs = 4;
-      infra-cache-skabs = 4;
+      infra-cache-slabs = 4;
       private-address = [
         "10.0.0.0/8"
         "100.64.0.0/10"
@@ -31,6 +31,10 @@
         "203.0.113.0/24"
         "255.255.255.255/32"
         "2001:db8::/32"
+      ];
+      private-domain = [
+        "kalessin.fr"
+        "lightsd.io"
       ];
     };
   };
