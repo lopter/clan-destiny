@@ -30,6 +30,21 @@ in
             ];
             default = "STRICT";
           };
+          tailscale = lib.mkOption {
+            type = lib.types.attrsOf lib.types.submodule {
+              options = {
+                tags = lib.mkOption {
+                  description = ''
+                    Tailscale tags to apply to the machine using `toolbelt
+                    tailscale apply-tags`.
+                  '';
+                  type = with lib.types; listOf nonEmptyStr; # TODO: use strMatching
+                };
+                default = [ ];
+              };
+            };
+            default = { };
+          };
         };
       }
     );
@@ -90,7 +105,7 @@ in
         value = option role;
       };
     in
-    builtins.listToAttrs (builtins.map mkPair cfg.interfaceRoles);
+    builtins.listToAttrs (map mkPair cfg.interfaceRoles);
 
   config.lib.clan-destiny.typed-tags.repeatForInterfaces =
     interfaceCfg: interfacesLists:
@@ -100,7 +115,7 @@ in
         value = interfaceCfg;
       };
     in
-    builtins.listToAttrs (builtins.map mkPair (lib.flatten interfacesLists));
+    builtins.listToAttrs (map mkPair (lib.flatten interfacesLists));
 
   config.assertions = [
     {
