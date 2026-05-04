@@ -49,7 +49,7 @@
     # nixpkgs.url = "git+file:///Users/kal/src/nix/nixpkgs/nixos-unstable-lo-patches";
     nixpkgs-unfree.follows = "destiny-core/nixpkgs-unfree";
 
-    nixpkgs-stable.url = "git+https://github.com/NixOS/nixpkgs?ref=nixos-25.11&shallow=1";
+    nixpkgs-mindforger.url = "git+https://github.com/lopter/nixpkgs?ref=lo-mindforger&shallow=1";
 
     nixos-hardware.url = "github:NixOS/nixos-hardware";
 

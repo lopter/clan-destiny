@@ -11,6 +11,7 @@ let
     clan-core
     destiny-core
     nixos-t2-iso
+    nixpkgs-mindforger
     plasma-manager
     ;
   inherit (config.lib.clan-destiny) ports usergroups;
@@ -26,12 +27,6 @@ in
     self.nixosModules.fonts
     self.nixosModules.kde
   ];
-
-  clan-destiny = {
-    nixpkgs.insecurePackages = [
-      "qtwebengine"
-    ];
-  };
 
   # If manpages are installed then build the index
   # so that `man -k` and `apropos` work:
@@ -50,6 +45,18 @@ in
       ...
     }:
     {
+      nixpkgs.overlays =
+      let
+        nixpkgs-mindforger' = import nixpkgs-mindforger {
+          inherit system;
+          config.permittedInsecurePackages = [ "qtwebengine-5.15.19" ];
+        };
+        mindforger = _final: _prev: {
+          inherit (nixpkgs-mindforger') mindforger;
+        };
+      in
+        [ mindforger ];
+
       home.packages =
         with pkgs;
         [
