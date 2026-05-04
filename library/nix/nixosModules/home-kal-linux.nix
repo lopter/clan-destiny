@@ -44,6 +44,9 @@ in
       pkgs,
       ...
     }:
+    let
+      claudeTmpDir = "/tmp/${user}/claude";
+    in
     {
       nixpkgs.overlays =
       let
@@ -96,7 +99,15 @@ in
         ])
         ++ (with destiny-core.packages.${system}; [
           toolbelt
-          claude-sandbox
+          (pkgs.symlinkJoin {
+            name = "claude-sandbox-wrapped";
+            paths = [ claude-sandbox ];
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            postBuild = ''
+              wrapProgram $out/bin/claude-sandbox \
+                  --set SHARED_CLAUDE_TMP ${claudeTmpDir}
+            '';
+          })
         ])
         ++ [
           (pkgs.callPackage "${nixos-t2-iso}/nix/pkgs/firmware-script.nix" { })
@@ -487,8 +498,9 @@ in
   systemd.user.tmpfiles.users."${user}".rules = [
     "d /run/user/%U/ssh 0700 ${user} ${user} - -"
     "d /tmp/${user} 0700 ${user} ${user} - -"
-    "d /tmp/${user}/tmp 0700 ${user} ${user} aA:26w -"
     "d /tmp/${user}/build 0700 ${user} ${user} - -"
+    "d /tmp/${user}/claude 0700 ${user} ${user} aA:26w -"
+    "d /tmp/${user}/tmp 0700 ${user} ${user} aA:26w -"
     "d /stash/home/${user}/syncthing 0700 ${user} ${user} - -"
     "f /stash/home/${user}/syncthing/.stignore 0600 ${user} ${user} - #include ignore-patterns.txt\\x0a"
   ];
