@@ -38,6 +38,11 @@ in
         # `pihole-ftl-setup` oneshot uses an ephemeral CLI password to push
         # each adlist into gravity via the Web API.
         webserver.api.cli_pw = true;
+        # Stop the embedded dnsmasq from serving /etc/hosts. NixOS adds
+        # `127.0.0.2 <fqdn> <hostname>` to /etc/hosts so that `hostname -f`
+        # works before DNS is up; without `no-hosts`, pi-hole would answer
+        # queries for our own FQDN with 127.0.0.2 instead of the public IP.
+        misc.dnsmasq_lines = [ "no-hosts" ];
       };
       lists = [
         {
