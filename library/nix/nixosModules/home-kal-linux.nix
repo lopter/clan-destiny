@@ -14,9 +14,8 @@ let
     nixpkgs-mindforger
     plasma-manager
     ;
-  inherit (config.lib.clan-destiny) ports usergroups;
+  inherit (config.lib.clan-destiny) ports;
   inherit (pkgs.stdenv.hostPlatform) system;
-  inherit (config.networking) hostName;
 
   user = "kal";
 in
