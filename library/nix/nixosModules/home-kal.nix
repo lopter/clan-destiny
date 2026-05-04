@@ -163,6 +163,10 @@ in
 
           toolbeltWrapped
         ]
+        ++ (with destiny-core.packages.${system}; [
+          scp-untrusted
+          ssh-untrusted
+        ])
         ++ (with llm-agents.packages.${system}; [
           claude-code
           opencode
@@ -1145,6 +1149,11 @@ in
         enable = true;
         enableDefaultConfig = false;
         matchBlocks = destiny-config.lib.sshMatchBlocks // {
+          "codereview.qt-project.org" = {
+            port = 29418;
+            user = "lopter";
+            extraOptions.PubkeyAcceptedKeyTypes = "+ssh-rsa";
+          };
           "*" = {
             compression = true;
             controlMaster = "auto";
@@ -1156,9 +1165,7 @@ in
             forwardAgent = false;
             serverAliveInterval = 20;
             serverAliveCountMax = 3;
-            extraOptions = {
-              VisualHostKey = "yes";
-            };
+            extraOptions.VisualHostKey = "yes";
           };
         };
       };
@@ -1294,22 +1301,6 @@ in
 
           tl() {
             tree "$@" | less -FRX
-          }
-
-          ssh-untrusted() {
-            ssh -a                                  \
-                -o UserKnownHostsFile=/dev/null     \
-                -o StrictHostKeyChecking=no         \
-                -o GlobalKnownHostsFile=/dev/null   \
-                "$@"
-          }
-
-          scp-untrusted() {
-            scp -o UserKnownHostsFile=/dev/null     \
-                -o StrictHostKeyChecking=no         \
-                -o ForwardAgent=no                  \
-                -o GlobalKnownHostsFile=/dev/null   \
-                "$@"
           }
         '';
       }; # }}}

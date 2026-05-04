@@ -16,11 +16,13 @@ in
           };
           sshPubKey = lib.mkOption {
             description = "For OpenSSH.";
-            type = lib.types.nonEmptyStr;
+            type = lib.types.nullOr lib.types.nonEmptyStr;
+            default = null;
           };
           endPoint = lib.mkOption {
             description = "The IP address or hostname to connect to over SSH.";
-            type = lib.types.nonEmptyStr;
+            type = lib.types.nullOr lib.types.nonEmptyStr;
+            default = null;
           };
           hostKeyCheck = lib.mkOption {
             description = "How do we want to check the host's key over SSH.";
@@ -31,16 +33,21 @@ in
             default = "STRICT";
           };
           tailscale = lib.mkOption {
-            type = lib.types.attrsOf lib.types.submodule {
+            description = ''
+              Tailscale-related metadata for this host. Consumed by
+              `clan-destiny tailscale apply-tags`.
+            '';
+            type = lib.types.submodule {
               options = {
                 tags = lib.mkOption {
                   description = ''
                     Tailscale tags to apply to the machine using `toolbelt
-                    tailscale apply-tags`.
+                    tailscale apply-tags`. The `tag:` prefix is added by the
+                    toolbelt; do not include it.
                   '';
                   type = with lib.types; listOf nonEmptyStr; # TODO: use strMatching
+                  default = [ ];
                 };
-                default = [ ];
               };
             };
             default = { };

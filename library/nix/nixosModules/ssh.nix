@@ -18,15 +18,19 @@ in
   config = {
     services.openssh.enable = true;
     services.openssh.knownHosts =
-      let
-        cleanAttrs = (
-          _: details: {
-            inherit (details) hostNames;
-            publicKey = details.sshPubKey;
-          }
-        );
-      in
-      builtins.mapAttrs cleanAttrs config.clan-destiny.typed-tags.knownHosts;
+    let
+      cleanAttrs = (
+        _: details: {
+          inherit (details) hostNames;
+          publicKey = details.sshPubKey;
+        }
+      );
+    in
+      lib.pipe config.clan-destiny.typed-tags.knownHosts [
+        # Filter hosts without ssh details since knownHosts isn't specific to ssh:
+        (lib.filterAttrs (_: details: details.sshPubKey != null))
+        (builtins.mapAttrs cleanAttrs)
+      ];
     services.openssh.settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
