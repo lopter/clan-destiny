@@ -98,7 +98,6 @@ in
           clan-cli
         ])
         ++ (with destiny-core.packages.${system}; [
-          toolbelt
           (pkgs.symlinkJoin {
             name = "claude-sandbox-wrapped";
             paths = [ claude-sandbox ];
