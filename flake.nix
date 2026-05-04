@@ -257,7 +257,6 @@
           {
             nixos-installer-x86_64-linux = mkInstaller [
               { networking.hostName = "clan-destiny-rescue"; }
-              self.nixosModules.r8125 # trifle-nebula
             ];
             nixos-installer-t2-x86_64-linux = mkInstaller [
               { networking.hostName = "clan-destiny-rescue-t2"; }

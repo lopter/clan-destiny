@@ -35,7 +35,6 @@
     nixpkgs = ./nixpkgs.nix;
     pihole-ftl = ./pihole-ftl.nix;
     postfix-relay = ./postfix-relay.nix;
-    r8125 = ./r8125.nix;
     remote-builder = ./remote-builder.nix;
     shared = ./shared.nix;
     ssh = ./ssh.nix;
