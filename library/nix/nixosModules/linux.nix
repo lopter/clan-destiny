@@ -54,6 +54,12 @@
 
     # Make locating kernel addresses more difficult
     "kernel.kptr_restrict" = 1;
+
+    # Restrict the legacy TIOCSTI ioctl (input injection into the
+    # controlling tty) to processes with CAP_SYS_ADMIN. Lets sandboxes
+    # like bwrap drop --new-session without re-opening the injection
+    # vector. Requires Linux >= 6.2.
+    "dev.tty.legacy_tiocsti" = 0;
   };
 
   # Make unfree closed-source binary firmwares available to the kernel so that
