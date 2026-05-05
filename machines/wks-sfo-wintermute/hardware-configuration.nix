@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -39,6 +40,8 @@ in
   boot.kernelModules = [ "kvm-amd" "nct6775" "k10temp" "amdgpu" ];
 
   nixpkgs.hostPlatform = lib.mkForce "x86_64-linux";
+
+  hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
   environment.systemPackages = [ quietFans ];
 

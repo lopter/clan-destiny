@@ -1,9 +1,11 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   lanInterfaces = [ "enp10s0" ];
 in
 {
   nixpkgs.hostPlatform = lib.mkForce "x86_64-linux";
+
+  hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
   clan-destiny.typed-tags.interfacesByRole = {
     lan = lanInterfaces;
