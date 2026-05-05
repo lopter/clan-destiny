@@ -122,6 +122,8 @@ in
     supportedFilesystems.btrfs = true;
   };
 
+  clan-destiny.services.smartd.enable = true;
+
   fileSystems =
   let
     lady3JaneSystemVolume = { name, options ? [ ] }: {

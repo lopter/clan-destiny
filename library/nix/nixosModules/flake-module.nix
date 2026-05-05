@@ -37,6 +37,7 @@
     postfix-relay = ./postfix-relay.nix;
     remote-builder = ./remote-builder.nix;
     shared = ./shared.nix;
+    smartd = ./smartd.nix;
     ssh = ./ssh.nix;
     starrs-gate = ./starrs-gate.nix;
     syncthing = ./syncthing.nix;

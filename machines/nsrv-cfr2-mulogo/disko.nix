@@ -149,9 +149,12 @@ in
     };
   };
 
-  clan-destiny.load-zfs-keys.enable = false;
-
   boot.zfs.devNodes = "/dev/disk/by-id";
+
+  clan-destiny = {
+    load-zfs-keys.enable = false;
+    services.smartd.enable = true;
+  };
 
   fileSystems = {
     "/" = {

@@ -35,6 +35,7 @@ in
     self.nixosModules.pihole-ftl
     self.nixosModules.postfix-relay
     self.nixosModules.remote-builder
+    self.nixosModules.smartd
     self.nixosModules.ssh
     self.nixosModules.starrs-gate
     self.nixosModules.syncthing
@@ -103,6 +104,15 @@ in
     powerManagement = lib.mkIf pkgs.stdenv.hostPlatform.isx86 {
       powertop.enable = lib.mkDefault true;
       cpuFreqGovernor = lib.mkDefault "ondemand";
+    };
+
+    services.zfs.zed = {
+      enableMail = true;
+      settings = {
+        ZED_EMAIL_ADDR = [ "root" ];
+        ZED_NOTIFY_VERBOSE = true;
+        ZED_NOTIFY_INTERVAL_SECS = 3600;
+      };
     };
 
     services.tailscale.disableTaildrop = true;

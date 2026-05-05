@@ -53,13 +53,14 @@ let
       };
     };
 
-  zfsDevices = lib.mapAttrs' mkZfsDisk {
+  hddIdsByBay = {
     "1" = "ata-ST4000VN008-2DR166_ZGY1Q23P";
     "2" = "ata-ST4000VN006-3CW104_WW65N3WC";
     "3" = "ata-ST4000VN008-2DR166_ZDH3AJFX";
     "4" = "ata-ST4000VN006-3CW104_WW65N4LY";
     "6" = "ata-ST4000VN006-3CW104_WW65RE9Y";
   };
+  zfsDevices = lib.mapAttrs' mkZfsDisk hddIdsByBay;
 
   zfsKeysDir = "/run/zfs-keys";
 in
@@ -252,6 +253,11 @@ in
     };
   };
   boot.supportedFilesystems.zfs = true;
+
+  clan-destiny.services.smartd = {
+    enable = true;
+    hdds = builtins.attrValues hddIdsByBay;
+  };
 
   fileSystems =
   let

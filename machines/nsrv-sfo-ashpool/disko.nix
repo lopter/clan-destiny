@@ -153,13 +153,16 @@ in
     };
   };
 
-  clan-destiny.load-zfs-keys = {
-    enable = true;
-    device = diskPart 1 keyDrive;
-    zpools = [ "${hostId}-system" ];
-  };
-
   boot.zfs.devNodes = "/dev/disk/by-id";
+
+  clan-destiny = {
+    load-zfs-keys = {
+      enable = true;
+      device = diskPart 1 keyDrive;
+      zpools = [ "${hostId}-system" ];
+    };
+    services.smartd.enable = true;
+  };
 
   fileSystems =
   let
