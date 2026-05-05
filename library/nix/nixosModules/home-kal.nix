@@ -155,6 +155,7 @@ in
           tig
           tldr
           tofu-ls
+          tree-sitter # apparently vim needs it on PATH
           typescript-language-server
           vscode-extensions.vadimcn.vscode-lldb
           vscode-langservers-extracted
@@ -227,6 +228,10 @@ in
 
       programs.firefox = {
         enable = true;
+        # TODO: migrate to the XDG default by moving ~/.mozilla/firefox to
+        # $XDG_CONFIG_HOME/mozilla/firefox on each host (native messaging hosts
+        # are not moved automatically), then drop this line.
+        configPath = ".mozilla/firefox";
         languagePacks = [ "fr" "en-US" ];
         profiles =
           let
@@ -553,6 +558,7 @@ in
 
       programs.git = { # {{{
         enable = true;
+        signing.format = null;
         ignores = [
           # directories
           "**/debug/"
@@ -675,6 +681,8 @@ in
         enable = true;
         defaultEditor = true;
         vimAlias = true;
+        withPython3 = false;
+        withRuby = false;
         plugins = with pkgs.vimPlugins; [
           (usePlugin fzf-lua {
             config = ''
@@ -942,6 +950,7 @@ in
           vim-fugitive
           {
             plugin = vim-airline-themes;
+            type = "viml";
             config = "let g:airline_theme = 'papercolor'";
           }
           {
@@ -958,6 +967,7 @@ in
           }
           {
             plugin = vim-lucius;
+            type = "viml";
             config = ''
               set background=light
               colorscheme lucius
@@ -987,6 +997,7 @@ in
           vim-signature
           {
             plugin = vim-sneak;
+            type = "viml";
             config = "let g:sneak#label = 1"; # easy-motion like
           }
         ];

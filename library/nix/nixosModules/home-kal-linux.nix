@@ -29,7 +29,7 @@ in
 
   # If manpages are installed then build the index
   # so that `man -k` and `apropos` work:
-  documentation.man.generateCaches = config.documentation.man.enable;
+  documentation.man.cache.enable = config.documentation.man.enable;
 
   home-manager.sharedModules = [
     catppuccin.homeModules.catppuccin
@@ -436,6 +436,7 @@ in
 
       xdg.userDirs = {
         enable = true;
+        setSessionVariables = false;
 
         desktop = "/tmp/${user}/tmp";
         documents = "${config.home.homeDirectory}/archives";
