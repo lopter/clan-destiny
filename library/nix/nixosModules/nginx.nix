@@ -130,8 +130,6 @@ in
       };
     };
 
-    security.dhparams.enable = true;
-
     services.nginx = {
       enable = true;
       resolver.addresses = lib.mkIf cfg.resolver.enable [
@@ -142,7 +140,6 @@ in
       recommendedGzipSettings = true;
       recommendedProxySettings = true;
       proxyTimeout = proxyTimeout;
-      sslDhparam = true;
     };
 
     services.unbound.enable = cfg.resolver.enable;

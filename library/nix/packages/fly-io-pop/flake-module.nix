@@ -459,8 +459,10 @@ in
               tcp_nodelay on;
               keepalive_timeout 65;
               ssl_protocols TLSv1.2 TLSv1.3;
-              ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384:DHE-RSA-CHACHA20-POLY1305;
-              ssl_dhparam /var/lib/dhparams/nginx.pem;
+              ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+              # Post-quantum hybrid KX first, classical fallbacks for older clients.
+              # Matches services.nginx.recommendedTlsSettings on NixOS unstable.
+              ssl_conf_command Groups "X25519MLKEM768:X25519:P-256:P-384";
               # Keep in sync with https://ssl-config.mozilla.org/#server=nginx&config=intermediate
               ssl_session_timeout 1d;
               ssl_session_cache shared:SSL:10m;
@@ -644,13 +646,6 @@ in
                 install -d -o ${unboundUid} -g ${unboundGid} -m 700 /var/lib/unbound
                 install -d -o ${toString blogon.uid} -g ${toString blogon.gid} -m 755 /var/lib/blogon
                 install -d -m 700 /var/lib/tailscale
-                install -d /var/lib/dhparams
-
-                # This takes a very long time to generate so maybe we could ship it as a secret
-                [ -f /var/lib/dhparams/nginx.pem ] || {
-                  echo "Generating /var/lib/dhparams/nginx.pem, this may take hours on a slow machine or VPS"
-                  openssl dhparam -out /var/lib/dhparams/nginx.pem 2048;
-                }
 
                 ${pkgs.unbound}/bin/unbound-anchor -a /var/lib/unbound/root.key || {
                   echo "Updated unbound's root anchor";
