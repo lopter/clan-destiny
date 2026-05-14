@@ -14,7 +14,6 @@ let
     nixpkgs-mindforger
     plasma-manager
     ;
-  inherit (config.lib.clan-destiny) ports;
   inherit (pkgs.stdenv.hostPlatform) system;
 
   user = "kal";
@@ -450,31 +449,12 @@ in
       programs.zsh.initContent = lib.mkAfter ''
         PROMPT=$'%m:%j:%{\e[0;32m%}%~%{\e[0m%}%(?.%#.%{\e[1;34m%}%#%{\e[0m%}) '
 
-        # TODO: add an option to forget the selection:
-        clippy() { xclip "$@" }
-
         playing() {
           mpc \
               -h "''${1:-"localhost"}" \
               current \
               -f "/me is playing %artist% :: %album% :: %title%" \
           | xclip
-        }
-
-        restart-agent() { gpgconf --kill gpg-agent; reload-agent }
-
-        rsync-untrusted() {
-          local ssh_opts=(
-            -o ForwardAgent=no
-            -o UserKnownHostsFile=/dev/null
-            -o StrictHostKeyChecking=no
-            -o GlobalKnownHostsFile=/dev/null
-          )
-          rsync -e "ssh ''${ssh_opts[*]} $SSH_OPTS" "$@"
-        }
-
-        mosh() {
-          command mosh -p ${toString ports.mosh.from}:${toString ports.mosh.to} "$@"
         }
 
         http-server() {

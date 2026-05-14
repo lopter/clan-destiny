@@ -12,7 +12,7 @@ let
     llm-agents
     ;
   inherit (destiny-core.lib) attrsToEnvironmentString;
-  inherit (config.lib.clan-destiny) usergroups;
+  inherit (config.lib.clan-destiny) ports usergroups;
   inherit (pkgs.stdenv.hostPlatform) isDarwin system;
   inherit (config.networking) hostName;
 
@@ -1300,6 +1300,10 @@ in
           firefox-dev() {
             mkdir -p "$MY_BUILD/firefox"
             firefox --new-instance --devtools --profile "$MY_BUILD/firefox"
+          }
+
+          mosh() {
+            command mosh -p ${toString ports.mosh.from}:${toString ports.mosh.to} "$@"
           }
 
           nix-prefetch-github() {
