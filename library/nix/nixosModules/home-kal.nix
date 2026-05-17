@@ -228,10 +228,6 @@ in
 
       programs.firefox = {
         enable = true;
-        # TODO: migrate to the XDG default by moving ~/.mozilla/firefox to
-        # $XDG_CONFIG_HOME/mozilla/firefox on each host (native messaging hosts
-        # are not moved automatically), then drop this line.
-        configPath = ".mozilla/firefox";
         languagePacks = [ "fr" "en-US" ];
         profiles =
           let

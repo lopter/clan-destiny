@@ -110,6 +110,10 @@ in
           (pkgs.callPackage "${nixos-t2-iso}/nix/pkgs/firmware-script.nix" { })
         ];
 
+      # TODO: migrate to the XDG default by moving ~/.mozilla/firefox to
+      # $XDG_CONFIG_HOME/mozilla/firefox on each host, then drop this line.
+      programs.firefox.configPath = ".mozilla/firefox";
+
       programs.konsole = {
         enable = true;
         defaultProfile = "Catppuccin";
