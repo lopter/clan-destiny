@@ -6,7 +6,7 @@ let
   clanPorts = [
     "monfree"
   ];
-  extraPorts = lib.mapAttrsRecursive toString (lib.getAttrs clanPorts destiny-config.lib.ports);
+  extraPorts = lib.mapAttrsRecursive (k: v: toString v) (lib.getAttrs clanPorts destiny-config.lib.ports);
   ports = extraPorts // {
     process-compose = "1100";
     nginx = "1101";
