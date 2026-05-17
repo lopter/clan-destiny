@@ -208,8 +208,9 @@ in
       };
     };
     supportedFilesystems.btrfs = true;
-    supportedFilesystems.zfs = true;
   };
+  boot.supportedFilesystems.zfs = true;
+  boot.zfs.forceImportRoot = false;
 
   clan-destiny.services.smartd = {
     enable = true;

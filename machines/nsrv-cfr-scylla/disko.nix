@@ -251,8 +251,10 @@ in
     luks.devices."scylla-system" = (luksSettings { isSSD = true; }) // {
       device = diskPart 3 sataSSD;
     };
+    supportedFilesystems.btrfs = true;
   };
   boot.supportedFilesystems.zfs = true;
+  boot.zfs.forceImportRoot = false;
 
   clan-destiny.services.smartd = {
     enable = true;

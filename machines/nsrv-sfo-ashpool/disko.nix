@@ -153,7 +153,10 @@ in
     };
   };
 
+  boot.initrd.supportedFilesystems.zfs = true;
+  boot.supportedFilesystems.zfs = true;
   boot.zfs.devNodes = "/dev/disk/by-id";
+  boot.zfs.forceImportRoot = false;
 
   clan-destiny = {
     load-zfs-keys = {

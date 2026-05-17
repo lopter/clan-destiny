@@ -222,7 +222,9 @@ in
     services.smartd.enable = true;
   };
 
-  boot.zfs.devNodes = "/dev/disk/by-id";
+  boot.initrd.supportedFilesystems.zfs = true;
+  boot.supportedFilesystems.zfs = true;
+  boot.zfs.forceImportRoot = false;
 
   fileSystems =
   {
