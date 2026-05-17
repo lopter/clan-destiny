@@ -34,6 +34,7 @@
     lanzaboote.inputs.crane.follows = "destiny-core/crane";
 
     llm-agents.url = "github:numtide/llm-agents.nix";
+    llm-agents.inputs.flake-parts.follows = "flake-parts";
     llm-agents.inputs.nixpkgs.follows = "nixpkgs";
     llm-agents.inputs.treefmt-nix.follows = "destiny-core/treefmt-nix";
 
