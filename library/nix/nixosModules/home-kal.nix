@@ -170,7 +170,7 @@ in
         ])
         ++ (with llm-agents.packages.${system}; [
           claude-code
-          opencode
+          codex
         ]);
 
       nixpkgs.config = nixpkgsCfg;
