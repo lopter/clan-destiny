@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 let
   certbotVaultCfg = config.clan-destiny.certbot-vault.vault;
   cfg = config.clan-destiny.certbot-vault-agents;
@@ -62,7 +62,7 @@ let
   mkAgentConfig =
     name: agentCfg: with agentCfg; {
       inherit user group;
-      inherit (config.services.vault) package;
+      package = pkgs.openbao;
       enable = builtins.length domains > 0;
       settings = {
         auto_auth = [

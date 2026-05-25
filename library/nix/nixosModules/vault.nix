@@ -6,20 +6,11 @@
   ...
 }:
 let
-  inherit (pkgs.stdenv.hostPlatform) system isx86;
   inherit (config.lib.clan-destiny) ports usergroups;
 
   vaultFQDN = self.inputs.destiny-config.lib.vault.fqdn;
 
-  destiny-core' = self.inputs.destiny-core.packages.${system};
-  nixpkgs-unfree' = self.inputs.nixpkgs-unfree.legacyPackages.${system};
-  vault =
-  if isx86 then
-    nixpkgs-unfree'.vault.overrideAttrs (_prev: { doCheck = false; })
-  else
-    lib.info
-      "Using vault-bin instead of compiling vault since ${system} is not x86"
-      nixpkgs-unfree'.vault-bin;
+  destiny-core' = self.inputs.destiny-core.packages.${pkgs.stdenv.hostPlatform.system};
 
   serverCfg = config.clan-destiny.vault-server;
   clientCfg = config.clan-destiny.vault-client;
@@ -30,22 +21,22 @@ let
   snapshooterVars = config.clan.core.vars.generators.clan-destiny-vault-snapshooter;
 
   clientEnvironment = {
-    VAULT_ADDR =
+    BAO_ADDR =
       if serverCfg.enable then
-        # If you are using Tailscale and try to connect to the local vault
-        # through its (local) Tailscale IP, the iptables rules set in
+        # If you are using Tailscale and try to connect to the local OpenBao
+        # server through its (local) Tailscale IP, the iptables rules set in
         # `ts-input` by Tailscale will prevent you to do that, since the
         # traffic will arrive on the loopback interface instead of the
         # tailscale interface. We avoid getting blocked by this firewall
         # rule by trying to connect on the loopback address instead:
         lib.info (
-          "Using 127.0.0.1 instead of ${vaultFQDN} in VAULT_ADDR " + "since we seem to be on the vault server"
+          "Using 127.0.0.1 instead of ${vaultFQDN} in BAO_ADDR " + "since we seem to be on the vault server"
         ) "https://127.0.0.1:${toString ports.vault}/"
       else
         config.lib.clan-destiny.vault.addr;
-    VAULT_TLS_SERVER_NAME = vaultFQDN;
-    VAULT_CACERT = commonVars.files.tlsCaCert.path;
-    VAULT_CLIENT_TIMEOUT = "3";
+    BAO_TLS_SERVER_NAME = vaultFQDN;
+    BAO_CACERT = commonVars.files.tlsCaCert.path;
+    BAO_CLIENT_TIMEOUT = "3";
   };
 in
 {
@@ -83,10 +74,6 @@ in
       ];
     }
 
-    (lib.mkIf (serverCfg.enable || clientCfg.enable) {
-      services.vault.package = vault;
-    })
-
     (lib.mkIf serverCfg.enable {
       clan.core.vars.generators.clan-destiny-vault = {
         files.tlsCertChain.owner = "vault";
@@ -105,39 +92,40 @@ in
           type = "multiline";
         };
       };
-      services.vault = {
+
+      services.openbao = {
         enable = true;
-        storageBackend = "raft";
-        storagePath = config.users.users.vault.home;
-        storageConfig = ''
-          node_id = "${serverCfg.nodeId}"
-        '';
-        tlsCertFile = vars.files.tlsCertChain.path;
-        tlsKeyFile = vars.files.tlsKey.path;
-        address = "[::]:${toString ports.vault}";
-        listenerExtraConfig = ''
-          cluster_address = "[::]:${toString ports.vault-cluster}"
-        '';
-        extraConfig = ''
-          # Note: the binaries built by Nix do not support the UI:
-          #
-          #   <h1>Vault UI is not available in this binary.</h1>
-          #   </div>
-          #   <p>To get Vault UI do one of the following:</p>
-          #   <ul>
-          #   <li><a href="https://www.vaultproject.io/downloads.html">Download an official release</a></li>
-          #   <li>Run <code>make bin</code> to create your own release binaries.
-          #   <li>Run <code>make dev-ui</code> to create a development binary with the UI.
-          #   </ul>
-          #
-          # Or we could also switch to OpenBao.
-          #
-          # ui = true
-          cluster_addr = "https://${vaultFQDN}:${toString ports.vault-cluster}"
-          api_addr = "https://${vaultFQDN}:${toString ports.vault}"
-          disable_mlock = true
-        '';
+        package = pkgs.openbao;
+        settings = {
+          ui = true;
+          storage.raft = {
+            path = config.users.users.vault.home;
+            node_id = serverCfg.nodeId;
+          };
+          listener.tcp = {
+            type = "tcp";
+            address = "[::]:${toString ports.vault}";
+            cluster_address = "[::]:${toString ports.vault-cluster}";
+            tls_cert_file = vars.files.tlsCertChain.path;
+            tls_key_file = vars.files.tlsKey.path;
+          };
+          cluster_addr = "https://${vaultFQDN}:${toString ports.vault-cluster}";
+          api_addr = "https://${vaultFQDN}:${toString ports.vault}";
+        };
       };
+
+      systemd.services.openbao.serviceConfig = {
+        DynamicUser = lib.mkForce false;
+        User = lib.mkForce "vault";
+        Group = lib.mkForce "vault";
+        StateDirectory = lib.mkForce "";
+        PrivateUsers = lib.mkForce false;
+        ReadWritePaths = [ config.users.users.vault.home ];
+      };
+
+      systemd.tmpfiles.rules = [
+        "d ${config.users.users.vault.home} 0700 vault vault - -"
+      ];
     })
 
     (lib.mkIf snapshooterCfg.enable {
@@ -158,13 +146,13 @@ in
       systemd.services.vault-snapshooter = {
         environment = clientEnvironment;
         serviceConfig = {
-          ExecCondition = "${lib.getExe' pkgs.systemd "systemctl"} --quiet is-active vault.service";
+          ExecCondition = "${lib.getExe' pkgs.systemd "systemctl"} --quiet is-active openbao.service";
           Type = "oneshot";
           User = "vault-snapshooter";
           Group = "vault-snapshooter";
         };
         path = [
-          vault
+          pkgs.openbao
           pkgs.jq
         ];
         script = # bash
@@ -175,15 +163,15 @@ in
 
           ${lib.concatMapAttrsStringSep "\n" (k: v: "export ${k}") clientEnvironment}
 
-          VAULT_TOKEN="$(
-            vault write -format=json auth/approle/login \
+          BAO_TOKEN="$(
+            bao write -format=json auth/approle/login \
               role_id=@${snapshooterVars.files.vaultRoleId.path} \
               secret_id=@${snapshooterVars.files.vaultSecretId.path} \
               | jq -r ".auth.client_token"
           )"
-          export VAULT_TOKEN
+          export BAO_TOKEN
 
-          vault operator raft snapshot save "$BACKUP_PATH"
+          bao operator raft snapshot save "$BACKUP_PATH"
         '';
       };
       systemd.timers.vault-snapshooter = {
@@ -210,14 +198,14 @@ in
     })
 
     (lib.mkIf clientCfg.enable {
-      clan-destiny.nixpkgs.unfreePredicates = [ "vault" "vault-bin" ];
       environment.variables = clientEnvironment;
       environment.systemPackages = [
         destiny-core'.vault-shell
-        vault
+        pkgs.openbao
       ];
       systemd.tmpfiles.rules = [
         "r! %h/.vault-token - - - - -"
+        "r! %h/.bao-token - - - - -"
       ];
       clan.core.vars.generators.clan-destiny-vault-common = {
         files.tlsCaCert.secret = false;

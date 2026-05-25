@@ -53,9 +53,7 @@ in
           })).override (_prev: {
             inherit procps;
           });
-          vault = inputs'.nixpkgs-unfree.legacyPackages.vault.overrideAttrs (_prev: {
-            doCheck = false;
-          });
+          openbao = pkgs.openbao;
           nginx = pkgs.nginxMainline;
           process-compose = pkgs.process-compose;
           basePkgs =
@@ -64,7 +62,7 @@ in
               tailscale
               nginx
               util-linux
-              vault
+              openbao
             ]
             ++ (with pkgs; [
               acl
@@ -258,7 +256,7 @@ in
                   }
                   // lib.optionalAttrs (builtins.length certbotDomains > 0) {
                     nginx-vault-agent = {
-                      command = "runas nginx ${vault}/bin/vault agent -config ${nginxVaultAgentConfig}";
+                      command = "runas nginx ${openbao}/bin/bao agent -config ${nginxVaultAgentConfig}";
                       namespace = "nginx";
                       depends_on = {
                         tailscaled.condition = "process_healthy";
