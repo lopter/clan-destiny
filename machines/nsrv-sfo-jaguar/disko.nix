@@ -15,7 +15,7 @@ let
   luksSettings = {
     inherit allowDiscards bypassWorkqueues;
     keyFileSize = 4096;
-    keyFile = diskById "usb-USB_SanDisk_3.2Gen1_03022021042524070350-0:0";
+    keyFile = diskById "usb-SanDisk_Cruzer_Fit_4C530001060826110073-0:0";
   };
 in
 {
