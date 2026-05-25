@@ -34,6 +34,7 @@ in
     self.nixosModules.nixpkgs
     self.nixosModules.pihole-ftl
     self.nixosModules.postfix-relay
+    self.nixosModules.print-server
     self.nixosModules.remote-builder
     self.nixosModules.smartd
     self.nixosModules.ssh

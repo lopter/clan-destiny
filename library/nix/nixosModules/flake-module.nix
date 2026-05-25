@@ -35,6 +35,7 @@
     nixpkgs = ./nixpkgs.nix;
     pihole-ftl = ./pihole-ftl.nix;
     postfix-relay = ./postfix-relay.nix;
+    print-server = ./print-server.nix;
     remote-builder = ./remote-builder.nix;
     shared = ./shared.nix;
     smartd = ./smartd.nix;

@@ -1,10 +1,13 @@
 {
+  config,
   lib,
+  pkgs,
   self,
   ...
 }:
 let
   inherit (self.lib) diskById;
+  inherit (config.clan-destiny.typed-tags) interfacesByRole;
 in
 {
   nixpkgs.hostPlatform = lib.mkForce "x86_64-linux";
@@ -29,6 +32,30 @@ in
   systemd.services."serial-getty@ttyS0".enable = true;
 
   clan-destiny.pihole-ftl.enable = true;
+
+  clan-destiny.nixpkgs.unfreePredicates = [ "cnijfilter2" ];
+
+  clan-destiny.print-server = {
+    enable = true;
+    drivers = [ pkgs.cnijfilter2 ];
+    interfaces = interfacesByRole.lan;
+    serverAliases = [
+      config.networking.fqdn
+      "${config.networking.hostName}.local"
+    ];
+  };
+
+  # Serial discovered via `lsusb` on the host. PPD name confirmed by building
+  # cnijfilter2 6.90-1 and listing $out/share/cups/model.
+  hardware.printers.ensurePrinters = [
+    {
+      name = "iP110";
+      description = "Canon Pixma iP110";
+      location = "SFO";
+      deviceUri = "usb://Canon/iP110%20series?serial=16A623";
+      model = "canonip110.ppd";
+    }
+  ];
 
   nix.settings = {
     substituters = [ "http://nixos-cache-sfo.kalessin.fr/" ];
