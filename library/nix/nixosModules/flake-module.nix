@@ -37,6 +37,7 @@
     postfix-relay = ./postfix-relay.nix;
     print-server = ./print-server.nix;
     remote-builder = ./remote-builder.nix;
+    saned = ./saned.nix;
     shared = ./shared.nix;
     smartd = ./smartd.nix;
     ssh = ./ssh.nix;
