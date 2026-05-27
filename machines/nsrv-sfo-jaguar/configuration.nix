@@ -43,6 +43,11 @@ in
       config.networking.fqdn
       "${config.networking.hostName}.local"
     ];
+    windowsClients = {
+      enable = true;
+      workgroup = "CLAN-DESTINY";
+      printers = [ "iP110" ];
+    };
   };
 
   # Serial discovered via `lsusb` on the host. PPD name confirmed by building
