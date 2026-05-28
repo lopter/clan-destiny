@@ -119,6 +119,7 @@ in
   boot.initrd = {
     luks.devices."trifle-nebula-system" = luksSettings // {
       device = "${nvmeSSD}-part3";
+      keyFileTimeout = 30;
     };
     supportedFilesystems.btrfs = true;
   };

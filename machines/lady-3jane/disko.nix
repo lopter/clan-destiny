@@ -118,6 +118,7 @@ in
   boot.initrd = {
     luks.devices."lady-3jane-system" = luksSettings // {
       device = "${nvmeSSD}-part3";
+      keyFileTimeout = 30;
     };
     supportedFilesystems.btrfs = true;
   };

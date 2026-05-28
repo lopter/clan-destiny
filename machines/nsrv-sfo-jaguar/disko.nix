@@ -122,6 +122,7 @@ in
   boot.initrd = {
     luks.devices."jaguar-system" = luksSettings // {
       device = diskPart 4 sataSSD;
+      keyFileTimeout = 30;
     };
     supportedFilesystems.btrfs = true;
   };

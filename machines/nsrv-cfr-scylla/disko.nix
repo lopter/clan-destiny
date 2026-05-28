@@ -250,6 +250,7 @@ in
   boot.initrd = {
     luks.devices."scylla-system" = (luksSettings { isSSD = true; }) // {
       device = diskPart 3 sataSSD;
+      keyFileTimeout = 30;
     };
     supportedFilesystems.btrfs = true;
   };

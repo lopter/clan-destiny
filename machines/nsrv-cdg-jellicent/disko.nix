@@ -205,6 +205,7 @@ in
     luks.devices = {
       "jellicent-system" = (luksSettings { isSSD = true; }) // {
         device = self.lib.diskPart 3 nvmeSSD;
+        keyFileTimeout = 30;
       };
     };
     supportedFilesystems.btrfs = true;
