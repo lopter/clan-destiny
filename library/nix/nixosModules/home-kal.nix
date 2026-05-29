@@ -169,6 +169,7 @@ in
           ssh-untrusted
         ])
         ++ (with llm-agents.packages.${system}; [
+          ccusage
           claude-code
           codex
         ]);
