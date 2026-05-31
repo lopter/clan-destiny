@@ -437,6 +437,11 @@ in
 
       services.gpg-agent.pinentry.package = pkgs.pinentry-qt;
 
+      services.syncthing.tray = {
+        enable = true;
+        package = pkgs.syncthingtray;
+      };
+
       xdg.userDirs = {
         enable = true;
         setSessionVariables = false;
