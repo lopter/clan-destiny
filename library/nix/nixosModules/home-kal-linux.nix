@@ -501,7 +501,7 @@ in
   systemd.user.services."syncthing-init-ignores-${user}" = {
     description = "Syncthing ignores files setup";
     before = [ "syncthing.service" ];
-    wantedBy = [ "multi-user.target" ];
+    wantedBy = [ "default.target" ];
     serviceConfig = {
       RemainAfterExit = true;
       Type = "oneshot";
