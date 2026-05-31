@@ -19,6 +19,8 @@
     certbot-vault-agent = ./certbot-vault-agent.nix;
     containers = ./containers.nix;
     fonts = ./fonts.nix;
+    game-streaming = ./game-streaming.nix;
+    gaming = ./gaming.nix;
     hass-pam-authenticate = ./hass-pam-authenticate.nix;
     home-kal = ./home-kal.nix;
     home-kal-darwin = ./home-kal-darwin.nix;

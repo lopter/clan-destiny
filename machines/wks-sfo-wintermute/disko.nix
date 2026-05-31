@@ -217,7 +217,10 @@ in
       load-zfs-keys = {
       enable = true;
       device = diskPart 1 keyDrive;
-      zpools = [ "${hostId}-system" ];
+      zpools = map (dataset: "${hostId}-${dataset}") [
+        "system"
+        "games"
+      ];
     };
     services.smartd.enable = true;
   };
@@ -252,6 +255,16 @@ in
     "/stash/home/kal" = {
       device = "wintermute-system/home-kal";
       fsType = "zfs";
+    };
+    "/stash/games/content" = {
+      device = "wintermute-games/content";
+      fsType = "zfs";
+      options = [ "nofail" ];
+    };
+    "/stash/games/prefixes" = {
+      device = "wintermute-games/prefixes";
+      fsType = "zfs";
+      options = [ "nofail" ];
     };
     /*
     "/stash/goinfre" = {

@@ -13,6 +13,8 @@ in
   imports = [
     self.nixosModules.home-kal
     self.nixosModules.home-kal-linux
+    self.nixosModules.gaming
+    self.nixosModules.game-streaming
   ];
 
   # boot.kernelPackages = pkgs.linuxPackages_zen;
@@ -30,6 +32,16 @@ in
         "genie"
         "lady-3jane"
       ];
+    };
+    gaming = {
+      enable = true;
+      users = [ "kal" ];
+    };
+    gameStreaming = {
+      enable = true;
+      # lady-3jane on the LAN (knownHosts.nix). Add its Tailscale address +
+      # tailscale0 for streaming off-LAN over Tailscale.
+      allowedClients = [ "192.168.0.10" ];
     };
   };
 

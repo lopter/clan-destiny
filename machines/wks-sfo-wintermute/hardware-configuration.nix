@@ -47,6 +47,18 @@ in
 
   hardware.fancontrol.enable = true;
 
+  # Force a 1440p60 mode on the spare, unplugged DP-1 connector so KWin exposes a
+  # second headless screen for Sunshine to capture, while HDMI-A-1 (the PiKVM,
+  # capped at 1920x1200) keeps console/BIOS access. The 2560x1440@60 modeline is
+  # the documented PG278Q 1440p60 timing; the name must be <= 12 chars. This emits
+  # `video=DP-1:e drm.edid_firmware=DP-1:edid/QHD_60.bin` as kernel params.
+  hardware.display.edid.modelines."QHD_60" =
+    "241.50 2560 2608 2640 2720 1440 1443 1448 1481 -hsync +vsync";
+  hardware.display.outputs."DP-1" = {
+    edid = "QHD_60.bin";
+    mode = "e"; # force-enable the connector even when nothing is plugged in
+  };
+
   # Workaround resume-from-suspend issues with the builtin NICs
   services.udev.extraRules = ''
     SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x1539", ATTR{power/control}="on"
