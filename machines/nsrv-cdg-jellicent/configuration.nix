@@ -6,6 +6,7 @@ in
   imports = [
     nixos-hardware.nixosModules.aoostar-r1-n100
 
+    ./clan-test.nix
     ./etke-cc.nix
   ];
 
