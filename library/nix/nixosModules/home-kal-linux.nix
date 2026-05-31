@@ -489,6 +489,11 @@ in
     "d /tmp/${user}/build 0700 ${user} ${user} - -"
     "d /tmp/${user}/claude 0700 ${user} ${user} aA:26w -"
     "d /tmp/${user}/tmp 0700 ${user} ${user} aA:26w -"
+  ];
+
+  # Created at the system level (root) because the parent /stash/home/${user} is
+  # root-owned; systemd.user.tmpfiles runs as ${user} and can't write there.
+  systemd.tmpfiles.rules = [
     "d /stash/home/${user}/syncthing 0700 ${user} ${user} - -"
     "f /stash/home/${user}/syncthing/.stignore 0600 ${user} ${user} - #include ignore-patterns.txt\\x0a"
   ];
