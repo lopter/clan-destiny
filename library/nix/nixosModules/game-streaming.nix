@@ -1,12 +1,11 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (config.lib.clan-destiny) ports;
+
   cfg = config.clan-destiny.gameStreaming;
 
   kscreen = "${pkgs.kdePackages.libkscreen}/bin/kscreen-doctor";
 
-  # Sunshine's ports, named in destiny-config (library/nix/ports.nix), re-exported
-  # via `config.lib.clan-destiny.ports`.
-  sunshinePorts = config.lib.clan-destiny.ports.sunshine;
   lanInterfaces = config.clan-destiny.typed-tags.interfacesByRole.lan;
 
   portSet = ps: lib.concatMapStringsSep ", " toString (lib.attrValues ps);
@@ -23,7 +22,30 @@ in
       '';
       type = lib.types.listOf lib.types.nonEmptyStr;
       default = [ ];
-      example = [ "192.168.0.10" ];
+    };
+    outputName = lib.mkOption {
+      description = ''
+        Which display Sunshine's KMS capture grabs, pinning it to a single
+        output on a multi-monitor host. This is the monitor *index* as a string
+        (e.g. "1"), NOT the connector name ("DP-1"): Sunshine's Linux/KMS
+        capture parses `output_name` as an integer index into its detected
+        monitor list (`util::from_view` in `kmsgrab.cpp`), so "DP-1" parses as 0
+        and silently captures the wrong output.
+
+        Find the index in Sunshine's own log, which prints a "KMS monitor list"
+        with one `Monitor <index> is <connector>: <description>` line per
+        output:
+
+            journalctl --user -u sunshine | grep -i monitor
+
+        e.g. `Monitor 1 is DP-1: LNX QHD_60` means the DP-1 output is index "1".
+
+        Leave null on single-monitor hosts; Sunshine then captures its default
+        (index 0).
+      '';
+      type = lib.types.nullOr lib.types.nonEmptyStr;
+      default = null;
+      example = "1";
     };
   };
 
@@ -38,11 +60,14 @@ in
         encoder = "vaapi"; # RX 9070 / RDNA4 (AMF alternative: "amdvce")
         adapter_name = "/dev/dri/renderD128";
         capture = "kms"; # fallback: "kwin" (KDE screencast portal)
-        # output_name = "<id of the DP-1 1440p output from the Sunshine log>";
-        #   journalctl --user -u sunshine | grep -i 'Detected display'
         hevc_mode = 2; # advertise HEVC (client is HEVC-capable, not AV1)
         av1_mode = 0; # auto; the UHD 620 client can't decode AV1 anyway
         min_log_level = "info";
+      }
+      # Pin KMS capture to a single output by its monitor index. Without it a
+      # multi-monitor host defaults to index 0 and streams the wrong display.
+      // lib.optionalAttrs (cfg.outputName != null) {
+        output_name = cfg.outputName;
       };
       # Flip the spare 1440p DP-1 output on while streaming the desktop, off after.
       applications.apps = [
@@ -69,8 +94,8 @@ in
       lib.concatMap (
         iface:
         map (ip: ''
-          iifname "${iface}" ip saddr ${ip} tcp dport { ${portSet sunshinePorts.tcp} } accept comment "sunshine tcp <- ${ip}"
-          iifname "${iface}" ip saddr ${ip} udp dport { ${portSet sunshinePorts.udp} } accept comment "sunshine udp <- ${ip}"
+          iifname "${iface}" ip saddr ${ip} tcp dport { ${portSet ports.sunshine.tcp} } accept comment "sunshine tcp <- ${ip}"
+          iifname "${iface}" ip saddr ${ip} udp dport { ${portSet ports.sunshine.udp} } accept comment "sunshine udp <- ${ip}"
         '') cfg.allowedClients
       ) lanInterfaces
     );

@@ -76,6 +76,7 @@ in
           okteta
           (pass.override { waylandSupport = true; })
           picard
+          piper
           signal-desktop
           slurp
           tidal-hifi
@@ -478,6 +479,8 @@ in
     };
 
   programs.nix-ld.enable = true;
+
+  services.ratbagd.enable = true;
 
   security.sudo.extraConfig = ''
     ${user}   ALL=(ALL) ALL

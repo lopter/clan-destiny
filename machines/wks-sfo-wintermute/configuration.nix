@@ -39,9 +39,12 @@ in
     };
     gameStreaming = {
       enable = true;
-      # lady-3jane on the LAN (knownHosts.nix). Add its Tailscale address +
-      # tailscale0 for streaming off-LAN over Tailscale.
-      allowedClients = [ "192.168.0.10" ];
+      # Pin Sunshine's KMS capture to DP-1, the EDID-forced 2560x1440 output
+      # (Sunshine log: `Monitor 1 is DP-1: LNX QHD_60`). The value is the monitor
+      # *index* "1", not the connector name -- Sunshine parses output_name as an
+      # integer. Without it capture defaults to monitor 0 (HDMI-A-1 / the PiKVM)
+      # and the client only sees a cropped slice of the wrong output.
+      outputName = "1";
     };
   };
 

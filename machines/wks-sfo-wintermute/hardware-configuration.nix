@@ -59,6 +59,14 @@ in
     mode = "e"; # force-enable the connector even when nothing is plugged in
   };
 
+  # Pin games to NUMA node 1 since it's the one closest the first PCIe slot:
+  clan-destiny.gaming.numaIsolation = {
+    enable = true;
+    gameCPUs = "8-15,24-31"; # lscpu: NUMA node1 CPU(s)
+    housekeepingCPUs = "0-7,16-23"; # NUMA node0
+    memoryNode = "1";
+  };
+
   # Workaround resume-from-suspend issues with the builtin NICs
   services.udev.extraRules = ''
     SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x1539", ATTR{power/control}="on"
