@@ -43,6 +43,7 @@
       tmux
       tree
       usbutils
+      yq
     ]
     ++ lib.optionals config.powerManagement.powertop.enable [ powertop lm_sensors ];
 }
