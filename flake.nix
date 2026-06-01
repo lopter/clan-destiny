@@ -53,6 +53,7 @@
     nixpkgs-mindforger.url = "git+https://github.com/lopter/nixpkgs?ref=lo-mindforger&shallow=1";
 
     nixos-hardware.url = "github:NixOS/nixos-hardware";
+    nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
 
     nixos-t2-iso.url = "github:t2linux/nixos-t2-iso";
     nixos-t2-iso.inputs.nixpkgs.follows = "nixpkgs";
