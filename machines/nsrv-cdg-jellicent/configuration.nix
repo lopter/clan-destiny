@@ -7,13 +7,13 @@ in
     nixos-hardware.nixosModules.aoostar-r1-n100
 
     ./clan-test.nix
-    ./etke-cc.nix
   ];
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
   clan-destiny = {
+    etke-cc.enable = true;
     nginx.nixos-proxy-cache.enable = true;
   };
 

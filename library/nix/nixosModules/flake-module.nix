@@ -18,6 +18,7 @@
     certbot-vault = ./certbot-vault.nix;
     certbot-vault-agent = ./certbot-vault-agent.nix;
     containers = ./containers.nix;
+    etke-cc = ./etke-cc.nix;
     fonts = ./fonts.nix;
     game-streaming = ./game-streaming.nix;
     gaming = ./gaming.nix;

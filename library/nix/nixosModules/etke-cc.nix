@@ -12,7 +12,22 @@
 # so the VM identity is reproducible across re-provisions.
 #
 # Run `init-etke-cc` on the host to create the disk image before first boot.
-{ config, lib, pkgs, ... }:
+#
+# This is a fleet-wide, enable-gated module (the gitolite/vault-snapshooter
+# house pattern): the host running the VM sets `clan-destiny.etke-cc.enable =
+# true`. The `diskImage` and `qmpSocket` paths are declared OUTSIDE the
+# enable gate, with defaults, so they resolve on every host -- the backups
+# module's etke-cc job (whose pre/post-dump hooks embed these paths) is
+# fleet-wide in jobsByName and is serialized into the JSON of every host that
+# participates in it, including the rsync server (ashpool), not just the VM
+# host. Sourcing them from an enable-only binding would break ashpool's eval
+# with "option used but not defined".
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.clan-destiny.etke-cc;
   inherit (config.clan-destiny.typed-tags) interfacesByRole;
@@ -26,8 +41,14 @@ let
   vlanInterfaceName = "${lanInterface}.${toString vlanEtkeCc}";
   macvtapName = "macvtap-${vmName}";
 
-  diskDir = "/stash/volumes/qemu-${vmName}";
-  diskImage = "${diskDir}/disk.raw";
+  # The runtime directory the QMP/console/seed sockets live under. Derived
+  # from `qmpSocket` so the VM and the backups hooks share one source of
+  # truth for the socket path (the hooks dial cfg.qmpSocket directly).
+  diskImage = cfg.diskImage;
+  diskDir = builtins.dirOf diskImage;
+  qmpSocket = cfg.qmpSocket;
+  runtimeDir = builtins.dirOf qmpSocket;
+  runtimeDirName = builtins.baseNameOf runtimeDir;
 
   ubuntuImage = pkgs.fetchurl {
     url = "https://cloud-images.ubuntu.com/releases/noble/release-20260225/ubuntu-24.04-server-cloudimg-amd64.img";
@@ -37,16 +58,47 @@ let
   genSeedIso = pkgs.writers.writePython3Bin "gen-seed-iso-${vmName}" {
     flakeIgnore = [ "E501" ];
     makeWrapperArgs = [
-      "--set" "VM_NAME" vmName
-      "--set" "SSHD_PRIVATE_KEY_PATH" "${vars.${sshdHostKeyVar}.files.privateKey.path}"
-      "--set" "SSHD_PUBLIC_KEY_PATH" "${vars.${sshdHostKeyVar}.files.publicKey.path}"
-      "--set" "ROOT_AUTHORIZED_KEYS_FILE" "${pkgs.writeText "${vmName}-root-authorized-keys" cfg.rootAuthorizedKeys}"
-      "--prefix" "PATH" ":" "${lib.makeBinPath [ pkgs.cdrkit ]}"
+      "--set"
+      "VM_NAME"
+      vmName
+      "--set"
+      "SSHD_PRIVATE_KEY_PATH"
+      "${vars.${sshdHostKeyVar}.files.privateKey.path}"
+      "--set"
+      "SSHD_PUBLIC_KEY_PATH"
+      "${vars.${sshdHostKeyVar}.files.publicKey.path}"
+      "--set"
+      "ROOT_AUTHORIZED_KEYS_FILE"
+      "${pkgs.writeText "${vmName}-root-authorized-keys" cfg.rootAuthorizedKeys}"
+      "--prefix"
+      "PATH"
+      ":"
+      "${lib.makeBinPath [ pkgs.cdrkit ]}"
     ];
-  } (builtins.readFile ./gen-seed-iso.py);
+  } (builtins.readFile ./etke-cc/gen-seed-iso.py);
 in
 {
   options.clan-destiny.etke-cc = {
+    enable = lib.mkEnableOption "the ${vmName} QEMU VM";
+    diskImage = lib.mkOption {
+      type = lib.types.path;
+      default = "/stash/volumes/qemu-${vmName}/disk.raw";
+      description = ''
+        Path to the ${vmName} VM's raw disk image. Declared fleet-wide (with a
+        default) because the backups module's etke-cc job hooks embed it and
+        that job is serialized into every participating host's config JSON.
+      '';
+    };
+    qmpSocket = lib.mkOption {
+      type = lib.types.path;
+      default = "/run/qemu-${vmName}/qmp.sock";
+      description = ''
+        Path to the ${vmName} VM's QMP control socket. The VM listens on it and
+        the backups snapshot hooks dial it; declared fleet-wide (with a
+        default) for the same reason as `diskImage`. Its parent directory names
+        the systemd RuntimeDirectory, so keep it under /run/<name>/.
+      '';
+    };
     vlanId = lib.mkOption {
       type = lib.types.ints.between 1 4094;
       description = "VLAN ID for the ${vmName} VM's macvtap interface.";
@@ -66,7 +118,7 @@ in
     };
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     assertions = [
       {
         assertion = builtins.length interfacesByRole.lan > 0;
@@ -156,7 +208,7 @@ in
       preStart = "${genSeedIso}/bin/gen-seed-iso-${vmName}";
 
       preStop = ''
-        socat -t 5 - UNIX-CONNECT:"$RUNTIME_DIRECTORY/qmp.sock" <<CMDS
+        socat -t 5 - UNIX-CONNECT:${lib.escapeShellArg qmpSocket} <<CMDS
         {"execute": "qmp_capabilities"}
         {"execute": "system_powerdown"}
         CMDS
@@ -185,7 +237,7 @@ in
           -drive file="$RUNTIME_DIRECTORY/seed.iso",format=raw,if=virtio,media=cdrom,readonly=on \
           -netdev tap,id=net0,fd=3 \
           -device virtio-net-pci,netdev=net0,mac="$MACADDR" \
-          -qmp unix:"$RUNTIME_DIRECTORY/qmp.sock",server,nowait \
+          -qmp unix:${lib.escapeShellArg qmpSocket},server,nowait \
           -chardev socket,id=serial1,path="$RUNTIME_DIRECTORY/console.sock",server=on,wait=off \
           -serial chardev:serial1
       '';
@@ -194,7 +246,7 @@ in
 
       serviceConfig = {
         Type = "exec";
-        RuntimeDirectory = "qemu-${vmName}";
+        RuntimeDirectory = runtimeDirName;
         KillMode = "none";
         TimeoutStopSec = 120;
         Restart = "on-failure";
@@ -234,7 +286,7 @@ in
         runtimeInputs = [ pkgs.socat ];
         text = ''
           exec socat -,rawer,escape=0x1d \
-            UNIX-CONNECT:/run/qemu-${vmName}/console.sock
+            UNIX-CONNECT:${lib.escapeShellArg (runtimeDir + "/console.sock")}
         '';
       })
     ];

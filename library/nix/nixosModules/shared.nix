@@ -22,6 +22,7 @@ in
     self.nixosModules.base-pkgs
     self.nixosModules.certbot-vault
     self.nixosModules.certbot-vault-agent
+    self.nixosModules.etke-cc
     self.nixosModules.hass-pam-authenticate
     self.nixosModules.lanzaboote
     self.nixosModules.load-zfs-keys
