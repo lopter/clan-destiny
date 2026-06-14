@@ -212,20 +212,14 @@ in
     in
     lib.mkMerge [
       {
+        # The hooks-push-only rule is enforced by the Python validator
+        # (validate_job_requirements) both at build time, via the JSON
+        # derivation's checkPhase running `clan-destiny-backups
+        # validate-config`, and at runtime — so it is not mirrored here.
+        # validate-config is the single source of truth for job-config rules;
+        # only genuinely Nix-level invariants the Python side cannot see live
+        # as assertions below.
         assertions = [
-          {
-            assertion = lib.all (
-              job:
-              job.direction == "push"
-              || (
-                job.preDumpCommand == null
-                && job.postDumpCommand == null
-                && job.preRestoreCommand == null
-                && job.postRestoreCommand == null
-              )
-            ) (builtins.attrValues cfg.jobsByName);
-            message = "clan-destiny.backups: hooks are only supported on push jobs.";
-          }
           {
             assertion =
               let
