@@ -66,6 +66,16 @@ in
               type = nullOr nonEmptyStr;
               default = null;
             };
+            remoteEndpoint = mkOption {
+              description = ''
+                Optional SSH connection host for an rsync job; when null, ssh
+                dials `remoteHost`. Used to reach a peer over a direct route
+                (e.g. a `v6.clan-destiny.net` name) while `remoteHost` stays the
+                `.kalessin.fr` authz identity.
+              '';
+              type = nullOr str;
+              default = null;
+            };
             remotePath = mkOption {
               description = ''
                 When `direction` is `pull` then this is the path to backup on
