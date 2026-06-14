@@ -322,7 +322,7 @@ in
           onFailure = [ "clan-destiny-backups-notify-fail.service" ];
           serviceConfig = {
             Type = "oneshot";
-            ExecStart = "${destiny-core'.backups}/bin/clan-destiny-backups dump run";
+            ExecStart = "${destiny-core'.backups}/bin/clan-destiny-backups dump";
             Nice = 10;
             IOSchedulingPriority = 7;
           };
