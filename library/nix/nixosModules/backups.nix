@@ -187,10 +187,16 @@ in
       );
       participatesInRsync = lib.any isRsyncClient (builtins.attrValues cfg.jobsByName) || isBackupServer;
 
-      # The ed25519 host key doubles as this host's authenticated identity (§0.2).
-      ed25519HostKey = lib.findFirst (
-        k: k.type == "ed25519"
-      ) (throw "clan-destiny.backups: no ed25519 host key configured") config.services.openssh.hostKeys;
+      # The ed25519 host key doubles as this host's authenticated identity
+      # (§0.2): the client signs THIS public key into its user cert via the CA.
+      # Source both halves from the clan-core sshd service's `openssh` vars
+      # generator, which is what deploys them. The private key is a secret file
+      # at /run/secrets/...; the public key is a SEPARATE non-secret var whose
+      # path is an in-repo /nix/store path -- it is NOT `<private>.pub` on disk,
+      # so we must read the .pub var's own .path rather than append ".pub".
+      opensshHostKeyVars = config.clan.core.vars.generators.openssh;
+      ed25519PrivateKeyPath = opensshHostKeyVars.files."ssh.id_ed25519".path;
+      ed25519PublicKeyPath = opensshHostKeyVars.files."ssh.id_ed25519.pub".path;
 
       # The inverse of the SSH known-hosts map: the base64 body of each host's
       # ed25519 public key -> its fqdn. `sshd-agent` turns a presented
@@ -250,8 +256,8 @@ in
               };
               sshDetails = lib.optionalAttrs participatesInRsync {
                 ssh = {
-                  publicKeyPath = ed25519HostKey.path + ".pub";
-                  privateKeyPath = ed25519HostKey.path;
+                  publicKeyPath = ed25519PublicKeyPath;
+                  privateKeyPath = ed25519PrivateKeyPath;
                   knownHosts = backupsKnownHosts;
                   ca = {
                     addr = "https://${vaultFqdn}:${toString ports.vault}";
