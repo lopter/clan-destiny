@@ -355,6 +355,20 @@ in
       # (§5.4, §5.5). The AppRole creds can only obtain a `sshd-agent`-locked
       # cert (§6.4), so deploying them to a pure server grants no new power.
       (lib.mkIf participatesInRsync {
+        # An rsync participant needs the OpenBao TLS CA cert: its ssh_ca client
+        # verifies OpenBao's TLS when signing certs, and the emitted `ssh.ca`
+        # block reads the `clan-destiny-vault-common` generator
+        # (vaultCommonVars.files.tlsCaCert) for it. That generator is declared
+        # only when the vault client is enabled, so enable it here to make the
+        # backups module self-sufficient. This is a normal-priority assignment
+        # (not mkDefault) so it overrides certbot-vault-agent.nix's
+        # `mkDefault false`; it still merges harmlessly with a host that
+        # explicitly enables the vault client (e.g. ashpool) and only errors if
+        # a host explicitly DISABLES it while participating in rsync, which is a
+        # genuine misconfiguration. (Safe vs the vault.nix snapshooter
+        # assertion, which only fires when vault-snapshooter is enabled.)
+        clan-destiny.vault-client.enable = true;
+
         clan.core.vars.generators.clan-destiny-backups-common = {
           share = true;
           prompts.vaultRoleId = {
