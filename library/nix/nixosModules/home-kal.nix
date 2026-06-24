@@ -55,6 +55,7 @@ let
     PASSWORD_STORE_X_SELECTION = "primary";
     PGTZ = "UTC";
     REPLYTO = "louis@opter.org";
+    SHARED_CLAUDE_TMP = "/tmp/${user}/claude";
     WINEDEBUG = "-all";
   };
 in

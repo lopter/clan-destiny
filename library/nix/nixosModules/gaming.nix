@@ -42,6 +42,27 @@ let
       done
     '';
   };
+
+  # Launch whatever follows inside the dedicated `games.slice`, so the NUMA
+  # pinning from `numaIsolation` (and the GameMode isolate/restore hooks) apply.
+  # Steam's gamescope session is the only launcher that can be told to enter the
+  # slice via a plain launch option (see the `systemd.user.slices.games` comment
+  # below); for Heroic/Lutris/etc. set this as the "wrapper command", e.g.:
+  #   clan-destiny-games-run gamescope -W 2560 -H 1440 -f --mangoapp -- gamemoderun
+  # When `numaIsolation` is off, games.slice isn't a declared unit, so we just
+  # exec the command directly -- the wrapper stays a no-op rather than spawning
+  # an unconfigured transient slice.
+  gamesRun = pkgs.writeShellApplication {
+    name = "clan-destiny-games-run";
+    runtimeInputs = [ pkgs.systemd ];
+    text = ''
+      if systemctl --user cat games.slice >/dev/null 2>&1; then
+        exec systemd-run --user --slice=games.slice --scope -- "$@"
+      fi
+      echo "games-run: games.slice not configured; running without NUMA isolation" >&2
+      exec "$@"
+    '';
+  };
 in
 {
   options.clan-destiny.gaming = {
@@ -165,8 +186,10 @@ in
 
     environment.systemPackages = with pkgs; [
       lutris
+      heroic # GOG/Epic launcher (DRM-free titles, e.g. a GOG copy of BG3)
       mangohud
       protonup-qt
+      gamesRun # `clan-destiny-games-run`: launch a game into games.slice
     ];
 
     # Explicit (programs.steam already forces this on) -- 32-bit Mesa for

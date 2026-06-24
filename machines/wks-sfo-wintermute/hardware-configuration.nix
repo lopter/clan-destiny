@@ -41,6 +41,16 @@ in
 
   nixpkgs.hostPlatform = lib.mkForce "x86_64-linux";
 
+  # btop's AMD GPU panel talks to the ROCm SMI library, which it dlopens at
+  # runtime (librocm_smi64.so). The default btop ships no rpath to it, so the
+  # load fails and the GPU never shows up. Build the rocmSupport variant on this
+  # box (it patchelfs in rocm-smi); base-pkgs picks up this override transparently.
+  nixpkgs.overlays = [
+    (final: prev: {
+      btop = prev.btop.override { rocmSupport = true; };
+    })
+  ];
+
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
   environment.systemPackages = [ quietFans ];

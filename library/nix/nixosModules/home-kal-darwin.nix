@@ -263,8 +263,9 @@ in
       programs.zsh.initContent = lib.mkAfter ''
         PROMPT=$'genie:%j:%{\e[0;32m%}%~%{\e[0m%}%(?.%#.%{\e[1;34m%}%#%{\e[0m%}) '
 
-        install -d -m 700 -o "$USER" -g "$(id -g)" "$MY_TMP"
-        install -d -m 700 -o "$USER" -g "$(id -g)" "$MY_BUILD"
+        for dir in "$MY_TMP" "$MY_BUILD" "$SHARED_CLAUDE_TMP"; do
+          install -d -m 700 -o "$USER" -g "$(id -g)" "$dir"
+        done
 
         # TODO: add an option to forget the selection:
         clippy() { pbcopy "$@" }
