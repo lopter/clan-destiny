@@ -260,6 +260,16 @@
             nixos-installer-x86_64-linux = mkInstaller [
               { networking.hostName = "clan-destiny-rescue"; }
             ];
+            # Installer for the clan-test QEMU VM: same base as the rescue ISO
+            # but with a serial console on ttyS0 (the VM wires ttyS0 to a UNIX
+            # socket reachable via `console-clan-test`), so the installer is
+            # operable — and the install can run — without depending on the VM's
+            # network. ttyS0 is last so it is the primary console (kernel +
+            # auto-login getty). Kept separate so the rescue ISO is unaffected.
+            nixos-installer-clan-test-x86_64-linux = mkInstaller [
+              { networking.hostName = "clan-test-installer"; }
+              { boot.kernelParams = [ "console=tty0" "console=ttyS0,115200" ]; }
+            ];
             nixos-installer-t2-x86_64-linux = mkInstaller [
               { networking.hostName = "clan-destiny-rescue-t2"; }
               inputs.nixos-hardware.nixosModules.apple-t2
