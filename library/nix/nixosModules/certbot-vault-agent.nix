@@ -153,7 +153,7 @@ in
   };
 
   config = {
-    clan-destiny.vault-client.enable = lib.mkDefault ((builtins.length (builtins.attrNames cfg)) > 0);
+    clan-destiny.vault-client.enable = lib.mkIf ((builtins.length (builtins.attrNames cfg)) > 0) true;
     services.vault-agent.instances = builtins.mapAttrs mkAgentConfig cfg;
     systemd.services = builtins.listToAttrs (map mkAgentRunDirectory (builtins.attrNames cfg));
     systemd.tmpfiles.rules = lib.flatten (
