@@ -35,6 +35,7 @@ in
               type = enum [
                 "restic-b2"
                 "rsync"
+                "zfs"
               ];
             };
             direction = mkOption {
@@ -56,20 +57,28 @@ in
                 When `direction` is `pull` then this is the path where to store
                 the backup at, otherwise it is the path to backup and send to
                 `remoteHost`.
+
+                For `rsync`/`restic-b2` jobs this is an absolute filesystem path;
+                for `zfs` jobs it is a ZFS dataset name (`pool/path/leaf`, no
+                leading `/`). The path-vs-dataset rule per job type is enforced by
+                the Python `validate-config` `checkPhase`, the single source of
+                truth — the option type stays permissive (`either path str`) so
+                both a `types.path` literal and a dataset string are accepted.
               '';
-              type = path;
+              type = either path str;
             };
             remoteHost = mkOption {
               description = ''
-                The FQDN of the remote host. This is only valid for `rsync` jobs.
+                The FQDN of the remote host. This is valid for `rsync` and `zfs`
+                jobs.
               '';
               type = nullOr nonEmptyStr;
               default = null;
             };
             remoteEndpoint = mkOption {
               description = ''
-                Optional SSH connection host for an rsync job; when null, ssh
-                dials `remoteHost`. Used to reach a peer over a direct route
+                Optional SSH connection host for an rsync or zfs job; when null,
+                ssh dials `remoteHost`. Used to reach a peer over a direct route
                 (e.g. a `v6.clan-destiny.net` name) while `remoteHost` stays the
                 `.kalessin.fr` authz identity.
               '';
@@ -80,7 +89,9 @@ in
               description = ''
                 When `direction` is `pull` then this is the path to backup on
                 `remoteHost` otherwise this is the path where to store the
-                backup at on `remoteHost`. This only valid for `rsync` jobs.
+                backup at on `remoteHost`. This is valid for `rsync` and `zfs`
+                jobs; for `zfs` jobs it is a ZFS dataset name (`pool/path/leaf`),
+                not a filesystem path.
               '';
               type = nullOr nonEmptyStr;
               default = null;
@@ -88,7 +99,8 @@ in
             oneFileSystem = mkOption {
               description = ''
                 Do not cross filesystem boundaries, this is option is not honored
-                and is always true with `rsync` jobs.
+                and is always true with `rsync` jobs. It is also ignored for
+                `zfs` jobs (a `zfs send` is per-dataset by nature).
               '';
               type = bool;
               default = true;
@@ -103,6 +115,49 @@ in
                 are being made.
               '';
               type = nullOr nonEmptyStr;
+              default = null;
+            };
+            zfsRawSend = mkOption {
+              description = ''
+                Use a raw `zfs send -w` for this job, so the backup target stores
+                encrypted blocks and never needs the dataset key. Only valid for
+                `zfs` jobs. Raw incrementals must chain from a raw source.
+              '';
+              type = bool;
+              default = false;
+            };
+            zfsRetention = mkOption {
+              description = ''
+                Grandfather-Father-Son retention for this `zfs` job: how many
+                recent, daily, weekly, monthly, and yearly sync snapshots to keep
+                on the backup dataset after a successful dump. Count-based, so it
+                needs no clock. Omit (null) to keep every snapshot. Only valid for
+                `zfs` jobs.
+              '';
+              type = nullOr (submodule {
+                options = {
+                  keepLast = mkOption {
+                    type = int;
+                    default = 0;
+                  };
+                  keepDaily = mkOption {
+                    type = int;
+                    default = 0;
+                  };
+                  keepWeekly = mkOption {
+                    type = int;
+                    default = 0;
+                  };
+                  keepMonthly = mkOption {
+                    type = int;
+                    default = 0;
+                  };
+                  keepYearly = mkOption {
+                    type = int;
+                    default = 0;
+                  };
+                };
+              });
               default = null;
             };
             preDumpCommand = mkOption {
@@ -162,6 +217,47 @@ in
           };
         };
       };
+      zfs.syncSnapPrefix = mkOption {
+        description = ''
+          Prefix of the tool's own ZFS sync snapshots (fleet-wide). Scopes which
+          snapshots retention may prune and what the client creates. It is global
+          (not per-job) because it is the tool's fleet-wide identity. The Python
+          `validate-config` is the source of truth for the allowed charset.
+        '';
+        type = str;
+        default = "clan-destiny-backups:";
+      };
+      package = mkOption {
+        type = package;
+        default =
+          # `boot.supportedFilesystems` reads back as an attrset of bools (the
+          # listOf-str form is coerced away on read), so test the attribute --
+          # do NOT `lib.elem "zfs"` it (that throws on the `{ }`/non-zfs hosts
+          # this default is meant to handle). A ZFS host auto-gets `useZfs =
+          # true` and the `zfs` CLI on PATH for the agent's `os.execvp("zfs",
+          # ...)`; Btrfs/ext4/IoT hosts auto-get a buildable, `zfs`-free package.
+          let
+            hostHasZfs = config.boot.supportedFilesystems.zfs or false;
+          in
+          destiny-core'.backups.override { useZfs = hostHasZfs; };
+        defaultText = literalMD "the backups package, `zfs` on PATH iff the host has ZFS";
+        description = "The clan-destiny-backups package (override to toggle ZFS support).";
+      };
+      jobTimeoutSec = mkOption {
+        description = ''
+          Per-job wall-clock timeout, in seconds, for a single backup job. It is
+          exported to the orchestrator as `CLAN_DESTINY_BACKUPS_JOB_TIMEOUT_S`
+          AND is what the dump unit's `TimeoutStartSec` is derived strictly
+          greater than (sized for this host's local jobs running sequentially).
+          Rendering both from this one option keeps Nix the single source of
+          truth so the unit timeout can never drop below the per-job timeout: a
+          per-job alarm always fires first (one job fails, the loop continues),
+          while a genuinely hung whole-run is still reaped by systemd. Size it to
+          the longest expected single transfer plus margin.
+        '';
+        type = ints.positive;
+        default = 6 * 60 * 60; # 6h
+      };
     };
 
   config =
@@ -178,14 +274,17 @@ in
       isB2Job = details: details.type == "restic-b2";
       hasB2Jobs = builtins.any isB2Job (builtins.attrValues localJobsByName);
 
-      isRsyncJob = details: details.type == "rsync";
-      # This host drives the job (it is the rsync client / SSH client).
-      isRsyncClient = details: isRsyncJob details && details.localHost == fqdn;
-      # This host serves the job (it is the rsync server running `sshd-agent`).
-      isBackupServer = lib.any (details: isRsyncJob details && details.remoteHost == fqdn) (
+      # rsync and zfs both ride the same SSH transport (cert, generators, CA
+      # trust), so the participation predicates count both.
+      isSshTransportJob = details: details.type == "rsync" || details.type == "zfs";
+      # This host drives the job (it is the SSH client).
+      isSshClient = details: isSshTransportJob details && details.localHost == fqdn;
+      # This host serves the job (it runs `sshd-agent`).
+      isBackupServer = lib.any (details: isSshTransportJob details && details.remoteHost == fqdn) (
         builtins.attrValues cfg.jobsByName
       );
-      participatesInRsync = lib.any isRsyncClient (builtins.attrValues cfg.jobsByName) || isBackupServer;
+      participatesInSshTransport =
+        lib.any isSshClient (builtins.attrValues cfg.jobsByName) || isBackupServer;
 
       # The ed25519 host key doubles as this host's authenticated identity
       # (§0.2): the client signs THIS public key into its user cert via the CA.
@@ -247,14 +346,37 @@ in
                   passwordPath = vars.files."${jobName}-password".path;
                 });
               jobsWithSecrets = builtins.mapAttrs hydrateWithVarsPaths localJobsByName;
-              jobsByName = cfg.jobsByName // jobsWithSecrets;
+              # restore-pull is unsupported (a zfs pull job backs up but cannot
+              # be restored through this tool); warn at eval time, mirroring the
+              # Python validator. `lib.warn` only fires when its wrapped value is
+              # FORCED, so fold the warnings into the `jobsByName` attrset that
+              # `builtins.toJSON` is guaranteed to force below -- not an unused
+              # let-binding.
+              warnZfsPull =
+                jobs:
+                let
+                  bad = lib.filterAttrs (_: d: d.type == "zfs" && d.direction == "pull") jobs;
+                in
+                lib.foldl' (
+                  acc: n:
+                  lib.warn
+                    # parens are load-bearing: function application binds tighter
+                    # than `+`, so an unparenthesized `lib.warn "a" + "b" acc`
+                    # mis-parses.
+                    (
+                      "clan-destiny.backups: zfs pull job '${n}': restore is unsupported "
+                      + "(restore-pull); back up only"
+                    )
+                    acc
+                ) jobs (lib.attrNames bad);
+              jobsByName = warnZfsPull (cfg.jobsByName // jobsWithSecrets);
               resticDetails = lib.optionalAttrs hasB2Jobs {
                 restic.cacheDir = cfg.restic.cacheDir;
                 restic.b2.bucket = cfg.restic.b2.bucket;
                 restic.b2.keyIdPath = vars.files."restic-b2-key-id".path;
                 restic.b2.applicationKeyPath = vars.files."restic-b2-application-key".path;
               };
-              sshDetails = lib.optionalAttrs participatesInRsync {
+              sshDetails = lib.optionalAttrs participatesInSshTransport {
                 ssh = {
                   publicKeyPath = ed25519PublicKeyPath;
                   privateKeyPath = ed25519PrivateKeyPath;
@@ -275,18 +397,22 @@ in
             builtins.toJSON (
               {
                 inherit fqdn jobsByName;
+                # Global ZFS settings (fleet-wide). Rendered unconditionally: the
+                # value always resolves and the Python `ZfsSettings` default
+                # accepts it whether or not any zfs job exists yet.
+                zfs.syncSnapPrefix = cfg.zfs.syncSnapPrefix;
               }
               // resticDetails
               // sshDetails
             );
           checkPhase = ''
-            ${destiny-core'.backups}/bin/clan-destiny-backups \
+            ${cfg.package}/bin/clan-destiny-backups \
               --config-path "$out" \
               validate-config \
               --ignore-missing-paths
           '';
         };
-        environment.systemPackages = [ destiny-core'.backups ];
+        environment.systemPackages = [ cfg.package ];
         systemd.tmpfiles.rules = [
           "d ${cfg.restic.cacheDir} 0700 root root - -"
         ];
@@ -320,19 +446,44 @@ in
         systemd.timers."clan-destiny-backups" = {
           description = "Start clan-destiny-backups.service regularly";
           wantedBy = [ "timers.target" ];
+          # `OnCalendar` (a wall-clock schedule) rather than `OnUnitActiveSec`,
+          # whose "last active" reference is fragile for a `oneshot` that never
+          # enters the active state. `Persistent` catches up a run missed while
+          # the host was off; `RandomizedDelaySec` spreads fleet load.
           timerConfig = {
-            OnActiveSec = "12h";
-            OnUnitActiveSec = "1d";
+            OnCalendar = "daily";
+            RandomizedDelaySec = "1h";
+            Persistent = true;
             Unit = "clan-destiny-backups.service";
           };
         };
         systemd.services."clan-destiny-backups" = {
           description = "Run local backup jobs defined in the config.";
-          path = [ destiny-core'.backups ];
+          path = [ cfg.package ];
           onFailure = [ "clan-destiny-backups-notify-fail.service" ];
+          # Pin the orchestrator's per-job wall-clock timeout from Nix rather than
+          # letting it fall back to the tool's built-in default, so it cannot
+          # drift above the unit `TimeoutStartSec` below and invert the §2.9
+          # per-job isolation (where one job's alarm fires, that job fails, and
+          # the loop continues with the rest).
+          environment = {
+            CLAN_DESTINY_BACKUPS_JOB_TIMEOUT_S = toString cfg.jobTimeoutSec;
+          };
           serviceConfig = {
             Type = "oneshot";
-            ExecStart = "${destiny-core'.backups}/bin/clan-destiny-backups dump";
+            ExecStart = "${cfg.package}/bin/clan-destiny-backups dump";
+            # A `Type=oneshot` service defaults to `TimeoutStartSec=infinity`, so
+            # a genuinely hung run (a stalled transfer the SSH ServerAlive* guards
+            # somehow outlive, a wedged `zfs`) would never be killed and would
+            # silently block the schedule. Bound it -- but STRICTLY ABOVE the
+            # per-job timeout, sized for this host's local jobs running
+            # SEQUENTIALLY (perJob * nLocalJobs + 1h margin) -- so systemd reaps a
+            # hung whole-run (firing the `onFailure` notify-fail email) without
+            # ever pre-empting a single job's own alarm. `KillMode=control-group`
+            # (the default) reaps the backgrounded ControlMaster `ssh` with the
+            # unit.
+            TimeoutStartSec = cfg.jobTimeoutSec * builtins.length (builtins.attrNames localJobsByName) + 3600;
+            KillMode = "control-group";
             Nice = 10;
             IOSchedulingPriority = 7;
           };
@@ -356,12 +507,13 @@ in
         };
       })
 
-      # On every host that participates in any rsync job (client or server),
-      # declare the two shared generators so the `ssh.ca` paths always resolve
-      # (§5.4, §5.5). The AppRole creds can only obtain a `sshd-agent`-locked
-      # cert (§6.4), so deploying them to a pure server grants no new power.
-      (lib.mkIf participatesInRsync {
-        # An rsync participant needs the OpenBao TLS CA cert: its ssh_ca client
+      # On every host that participates in any SSH-transport job (rsync or zfs,
+      # as client or server), declare the two shared generators so the `ssh.ca`
+      # paths always resolve (§5.4, §5.5). The AppRole creds can only obtain a
+      # `sshd-agent`-locked cert (§6.4), so deploying them to a pure server
+      # grants no new power.
+      (lib.mkIf participatesInSshTransport {
+        # An SSH-transport participant needs the OpenBao TLS CA cert: its ssh_ca client
         # verifies OpenBao's TLS when signing certs, and the emitted `ssh.ca`
         # block reads the `clan-destiny-vault-common` generator
         # (vaultCommonVars.files.tlsCaCert) for it. That generator is declared
@@ -370,7 +522,8 @@ in
         # (not mkDefault) so it overrides certbot-vault-agent.nix's
         # `mkDefault false`; it still merges harmlessly with a host that
         # explicitly enables the vault client (e.g. ashpool) and only errors if
-        # a host explicitly DISABLES it while participating in rsync, which is a
+        # a host explicitly DISABLES it while participating in SSH transport,
+        # which is a
         # genuine misconfiguration. (Safe vs the vault.nix snapshooter
         # assertion, which only fires when vault-snapshooter is enabled.)
         clan-destiny.vault-client.enable = true;
