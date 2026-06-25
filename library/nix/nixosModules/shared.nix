@@ -23,6 +23,7 @@ in
     self.nixosModules.certbot-vault
     self.nixosModules.certbot-vault-agent
     self.nixosModules.etke-cc
+    self.nixosModules.fsflip
     self.nixosModules.hass-pam-authenticate
     self.nixosModules.lanzaboote
     self.nixosModules.load-zfs-keys
