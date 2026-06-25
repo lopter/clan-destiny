@@ -165,6 +165,29 @@ in
       zpools = [ "${hostId}-system" ];
     };
     services.smartd.enable = true;
+
+    # QEMU VM-image backups, mounted at /stash/volumes/backups/qemu-etke-cc but
+    # held in a pool-level dataset tree (`<pool>/volumes/...`, a sibling of root/
+    # nix/stash) — the ZFS name is intentionally decoupled from the mountpoint, so
+    # the dataset does not live under the `stash` OS dataset. fsflip manages it
+    # rather than disko + fileSystems: disko only runs at install time, so on a
+    # live machine a fileSystems entry would emit a .mount unit for a
+    # not-yet-created dataset and drop the host into emergency mode. fsflip creates
+    # it with a native mountpoint + canmount=on and mounts it; zfs-mount.service
+    # mounts it at boot, so there is no .mount unit. The intermediate
+    # volumes[/backups] container datasets are derived automatically by the fsflip
+    # module (as mountpoint=none, so they never shadow the existing /stash/volumes
+    # directory). Large sequential writes -> 1M recordsize; frequent/hourly
+    # auto-snapshots are too churny for multi-GB images.
+    fsflip.zfs.datasets."${hostId}-system/volumes/backups/qemu-etke-cc" = {
+      mountpoint = "/stash/volumes/backups/qemu-etke-cc";
+      options = {
+        recordsize = "1M";
+        "com.sun:auto-snapshot" = "true";
+        "com.sun:auto-snapshot:frequent" = "false";
+        "com.sun:auto-snapshot:hourly" = "false";
+      };
+    };
   };
 
   fileSystems =
