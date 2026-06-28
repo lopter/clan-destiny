@@ -19,7 +19,7 @@ in
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
   clan-destiny = {
-    nix-sandbox-ld.enable = true;
+    nix-sandbox-ld.enable = false;
     usergroups.createNormalUsers = [ "kal" ];
   };
 
