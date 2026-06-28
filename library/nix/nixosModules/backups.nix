@@ -12,7 +12,7 @@ let
   destiny-core' = self.inputs.destiny-core.packages.${system};
 
   # The SSH domain backup hosts live under. Promote to an option only if a
-  # second domain ever appears (§5.1, §5.6).
+  # second domain ever appears (AR-1§5.1, AR-1§5.6).
   sshDomain = "kalessin.fr";
 
   vaultFqdn = self.inputs.destiny-config.lib.vault.fqdn;
@@ -287,7 +287,7 @@ in
         lib.any isSshClient (builtins.attrValues cfg.jobsByName) || isBackupServer;
 
       # The ed25519 host key doubles as this host's authenticated identity
-      # (§0.2): the client signs THIS public key into its user cert via the CA.
+      # (AR-1§0.2): the client signs THIS public key into its user cert via the CA.
       # Source both halves from the clan-core sshd service's `openssh` vars
       # generator, which is what deploys them. The private key is a secret file
       # at /run/secrets/...; the public key is a SEPARATE non-secret var whose
@@ -299,7 +299,7 @@ in
 
       # The inverse of the SSH known-hosts map: the base64 body of each host's
       # ed25519 public key -> its fqdn. `sshd-agent` turns a presented
-      # certificate's embedded host key into the caller's fqdn with this (§5.6).
+      # certificate's embedded host key into the caller's fqdn with this (AR-1§5.6).
       knownHostsDetails = config.clan-destiny.typed-tags.knownHosts;
       # "ssh-ed25519 AAAA... comment" -> "AAAA..." (the wire-format body).
       keyBody = details: lib.elemAt (lib.splitString " " details.sshPubKey) 1;
@@ -463,7 +463,7 @@ in
           onFailure = [ "clan-destiny-backups-notify-fail.service" ];
           # Pin the orchestrator's per-job wall-clock timeout from Nix rather than
           # letting it fall back to the tool's built-in default, so it cannot
-          # drift above the unit `TimeoutStartSec` below and invert the §2.9
+          # drift above the unit `TimeoutStartSec` below and invert the AR-2§2.9
           # per-job isolation (where one job's alarm fires, that job fails, and
           # the loop continues with the rest).
           environment = {
@@ -509,8 +509,8 @@ in
 
       # On every host that participates in any SSH-transport job (rsync or zfs,
       # as client or server), declare the two shared generators so the `ssh.ca`
-      # paths always resolve (§5.4, §5.5). The AppRole creds can only obtain a
-      # `sshd-agent`-locked cert (§6.4), so deploying them to a pure server
+      # paths always resolve (AR-1§5.4, AR-1§5.5). The AppRole creds can only obtain a
+      # `sshd-agent`-locked cert (AR-1§6.4), so deploying them to a pure server
       # grants no new power.
       (lib.mkIf participatesInSshTransport {
         # An SSH-transport participant needs the OpenBao TLS CA cert: its ssh_ca client
@@ -553,7 +553,7 @@ in
       })
 
       # Server-side trust: accept certs signed by the backups CA and expose the
-      # presented certificate to `sshd-agent` via the SSH_USER_AUTH file (§5.7).
+      # presented certificate to `sshd-agent` via the SSH_USER_AUTH file (AR-1§5.7).
       (lib.mkIf isBackupServer {
         assertions = [
           {
