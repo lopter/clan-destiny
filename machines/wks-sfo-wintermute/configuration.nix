@@ -29,7 +29,6 @@ in
     remote-builder-server = {
       enable = true;
       clients = [
-        "genie"
         "lady-3jane"
       ];
     };

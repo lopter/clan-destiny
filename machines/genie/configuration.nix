@@ -27,9 +27,10 @@ in
   clan-destiny.remote-builder-client = {
     enable = true;
     servers = {
-      wks-sfo-wintermute = {
-        sshHostname = knownHosts.wks-sfo-wintermute.endPoint;
-        systems = [ "x86_64-linux" ];
+      trifle-nebula = {
+        sshHostname = knownHosts.trifle-nebula.endPoint;
+        # x86_64-linux native; aarch64-linux via binfmt (boot.binfmt.emulatedSystems).
+        systems = [ "x86_64-linux" "aarch64-linux" ];
         supportedFeatures = [ "nixos-test" "benchmark" "big-parallel" "kvm" ];
         maxJobs = 32;
       };
@@ -38,11 +39,13 @@ in
 
   nixpkgs.hostPlatform = "aarch64-darwin";
 
-  nix.linux-builder = {
-    enable = true;
-    systems = [ "aarch64-linux" ];
-    maxJobs = 4;
-  };
+  # The nix-darwin linux-builder runs a NixOS VM via QEMU with accel=hvf.
+  # QEMU >= 11.0 aborts in hvf_arch_init_vcpu (g_assert at sysreg.c.inc:149,
+  # HV_SYS_REG_SMCR_EL1 != the expected SME2 encoding) on any host running
+  # macOS >= 15.2, because nixpkgs builds QEMU against the macOS 14.4 SDK,
+  # which carries Apple's pre-26 (invalid) hv_sys_reg_t enum values. genie is
+  # on macOS 26, so the builder crash-loops under launchd KeepAlive. We rely on
+  # trifle-nebula (x86_64-linux native, aarch64-linux via binfmt) instead.
 
   system.configurationRevision = self.rev or self.dirtyRev or null;
   system.stateVersion = 6;
