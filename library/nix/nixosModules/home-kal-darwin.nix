@@ -34,6 +34,14 @@ in
   homebrew = {
     inherit user;
     enable = true;
+    onActivation.autoUpdate = true;
+    onActivation.upgrade = true;
+    taps = [
+      {
+        name = "lizardbyte/homebrew";
+        trusted = true;
+      }
+    ];
     brews = [
       {
         name = "LizardByte/homebrew/sunshine";
@@ -42,6 +50,9 @@ in
       }
     ];
     casks = [
+      {
+        name = "firefox";
+      }
       {
         name = "tidal";
       }
@@ -59,6 +70,14 @@ in
     }:
     {
       home.stateVersion = lib.mkForce "25.05";
+
+      programs.firefox.package = lib.mkForce null; # Use pre-built from homebrew
+      # Required with `package = null`: the firefox module's `release` default
+      # reads `cfg.package.version`, so a non-empty `languagePacks` (set in
+      # home-kal.nix) would evaluate `null.version` and fail. The langpack
+      # policy URLs are linux-x86_64-only anyway, so they were never right on
+      # darwin; install fr/en-US from Firefox's settings if needed.
+      programs.firefox.languagePacks = lib.mkForce [ ];
 
       home.packages =
         with pkgs;
