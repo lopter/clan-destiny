@@ -142,6 +142,9 @@ in
       proxyTimeout = proxyTimeout;
     };
 
-    services.unbound.enable = cfg.resolver.enable;
+    # Only request unbound when nginx actually wants the resolver; don't force
+    # it off otherwise, or we clobber another module that needs unbound on the
+    # same host (e.g. pihole-ftl on nsrv-sfo-jaguar uses it as its upstream).
+    services.unbound.enable = lib.mkIf cfg.resolver.enable true;
   };
 }

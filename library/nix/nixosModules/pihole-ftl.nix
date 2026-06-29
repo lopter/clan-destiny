@@ -23,7 +23,10 @@ in
     services.pihole-ftl = {
       enable = true;
       openFirewallDNS = true;
-      openFirewallWebserver = true;
+      # mkDefault so a host that fronts the dashboard with nginx (binding the
+      # webserver to loopback) can turn this off — opening the loopback port in
+      # the firewall would be pointless there. See nsrv-sfo-jaguar.
+      openFirewallWebserver = lib.mkDefault true;
       privacyLevel = 3; # anonymous
       settings = {
         dns.upstreams = [ "127.0.0.1#${toString ports.unbound}" ];
@@ -63,8 +66,11 @@ in
     # the bits outside its purview (threads, API options, etc.).
     services.pihole-web = {
       enable = true;
-      hostName = "${config.networking.hostName}.${config.networking.domain}";
-      ports = [ 80 ];
+      hostName = lib.mkDefault "${config.networking.hostName}.${config.networking.domain}";
+      # mkDefault so a host can move the dashboard off `:80` on every interface
+      # (e.g. bind it to loopback and reverse-proxy it through nginx) when nginx
+      # needs `:80` for another vhost on that host. See nsrv-sfo-jaguar.
+      ports = lib.mkDefault [ 80 ];
     };
 
     # Inject FTLCONF_webserver_api_password=… via EnvironmentFile so the
