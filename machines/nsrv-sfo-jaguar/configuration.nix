@@ -8,6 +8,9 @@
 let
   inherit (self.lib) diskById;
   inherit (config.clan-destiny.typed-tags) interfacesByRole;
+  inherit (config.lib.clan-destiny) usergroups;
+
+  familyUserNames = builtins.attrNames usergroups.familyUsers;
 in
 {
   nixpkgs.hostPlatform = lib.mkForce "x86_64-linux";
@@ -32,6 +35,8 @@ in
   systemd.services."serial-getty@ttyS0".enable = true;
 
   clan-destiny.pihole-ftl.enable = true;
+
+  clan-destiny.usergroups.createNormalUsers = familyUserNames;
 
   clan-destiny.nixpkgs.unfreePredicates = [ "cnijfilter2" ];
 
