@@ -905,18 +905,24 @@ in
           printf -- "--> Connecting to %s…\n" "$MACHINE_ID"
           exec fly-pop console --machine "$MACHINE_ID"
         '';
-        packages.pop-deploy = pkgs.writeShellScriptBin "pop-deploy" ''
-          set -e
-          if [ $# -eq 1 ] ; then
-            IMAGE_REPO="$1"
-            printf -- "--> Redeploying image %s\n" "$IMAGE_REPO"
-          else
-            IMAGE_TAG="$(nix eval --raw '.#packages.${system}.fly-io-pop.imageTag')"
-            IMAGE_REPO="registry.fly.io/clan-destiny-pop:$IMAGE_TAG"
-            nix run -L '.#fly-io-pop.copyToRegistry'
-          fi
-          exec fly-pop deploy --image "$IMAGE_REPO"
-        '';
+        packages.pop-deploy =
+          let
+            registriesConf = pkgs.writeText "registries.conf" "unqualified-search-registries = []\n";
+          in
+          pkgs.writeShellScriptBin "pop-deploy" ''
+            set -e
+            export CONTAINERS_REGISTRIES_CONF="${registriesConf}"
+            export CONTAINERS_REGISTRIES_CONF_DIR="${pkgs.emptyDirectory}"
+            if [ $# -eq 1 ] ; then
+              IMAGE_REPO="$1"
+              printf -- "--> Redeploying image %s\n" "$IMAGE_REPO"
+            else
+              IMAGE_TAG="$(nix eval --raw '.#packages.${system}.fly-io-pop.imageTag')"
+              IMAGE_REPO="registry.fly.io/clan-destiny-pop:$IMAGE_TAG"
+              nix run -L '.#fly-io-pop.copyToRegistry'
+            fi
+            exec fly-pop deploy --image "$IMAGE_REPO"
+          '';
         packages.pop-releases = pkgs.writeShellScriptBin "pop-releases" ''
           exec fly-pop releases --image
         '';
