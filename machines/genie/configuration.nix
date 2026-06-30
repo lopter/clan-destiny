@@ -1,4 +1,4 @@
-{ self, config, ... }:
+{ self, config, lib, ... }:
 let
   inherit (self.inputs) destiny-core home-manager;
   inherit (config.clan-destiny.typed-tags) knownHosts;
@@ -23,6 +23,19 @@ in
   clan.core = {
     networking.targetHost = "kal@${hostDetails.endPoint}";
   };
+
+  # Replicated from ssh.nix:
+  programs.ssh.knownHosts =
+    let
+      cleanAttrs = _: details: {
+        inherit (details) hostNames;
+        publicKey = details.sshPubKey;
+      };
+    in
+      lib.pipe knownHosts [
+        (lib.filterAttrs (_: details: details.sshPubKey != null))
+        (builtins.mapAttrs cleanAttrs)
+      ];
 
   clan-destiny.remote-builder-client = {
     enable = true;
