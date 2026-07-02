@@ -19,6 +19,9 @@
     },
     "nsrv-sfo-jaguar": {
       "installedAt": 1776925504
+    },
+    "nsrv-sfo-quark": {
+      "installedAt": 1786129484
     }
   },
   "services": {}
