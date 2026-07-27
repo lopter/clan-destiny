@@ -57,7 +57,7 @@ let
     "1" = "ata-ST4000VN008-2DR166_ZGY1Q23P";
     "2" = "ata-ST4000VN006-3CW104_WW65N3WC";
     "3" = "ata-ST4000VN008-2DR166_ZDH3AJFX";
-    "4" = "ata-ST4000VN006-3CW104_WW65N4LY";
+    "4" = "ata-TOSHIBA_MN10ADA400ES_36C2A0T9FNML";
     "6" = "ata-ST4000VN006-3CW104_WW65RE9Y";
   };
   zfsDevices = lib.mapAttrs' mkZfsDisk hddIdsByBay;
@@ -206,12 +206,12 @@ in
                   "/dev/disk/by-partlabel/scylla-zpool-goinfre-1"
                   "/dev/disk/by-partlabel/scylla-zpool-goinfre-2"
                   "/dev/disk/by-partlabel/scylla-zpool-goinfre-3"
-                  "/dev/disk/by-partlabel/scylla-zpool-goinfre-4"
+                  "/dev/disk/by-partlabel/scylla-zpool-goinfre-6"
                 ];
               }
             ];
             spare = [
-              "/dev/disk/by-partlabel/scylla-zpool-goinfre-6"
+              "/dev/disk/by-partlabel/scylla-zpool-goinfre-4"
             ];
           };
         };
