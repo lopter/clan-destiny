@@ -84,6 +84,7 @@ in
           proxyPass = "$upstream_endpoint";
           recommendedProxySettings = false;
           extraConfig = ''
+            proxy_buffering on;
             proxy_cache ${cacheName};
             proxy_cache_valid  200 302  60d;
             proxy_set_header Host "cache.nixos.org";
