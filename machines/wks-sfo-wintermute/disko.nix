@@ -4,6 +4,7 @@ let
   inherit (config.networking) hostName;
 
   hostId = lib.lists.last (builtins.split "-" hostName);
+  mkZpool = self.lib.mkZpool config.networking.hostId;
 
   nvmeSSD = diskById "nvme-Samsung_SSD_960_PRO_1TB_S3EVNX0J802801W";
 
@@ -113,8 +114,7 @@ in
       };
     } // zfsDevices;
     zpool = {
-      wintermute-system = {
-        type = "zpool";
+      wintermute-system = mkZpool {
         rootFsOptions = ZfsBaseRootFsOptions // {
           keylocation = "file://${zfsKeysDir}/zpool-wintermute-system.key";
         };

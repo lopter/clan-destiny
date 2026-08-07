@@ -1,6 +1,7 @@
-{ lib, self, ... }:
+{ config, lib, self, ... }:
 let
   inherit (self.lib) diskById diskPart;
+  mkZpool = self.lib.mkZpool config.networking.hostId;
 
   sataSSD = diskById "ata-Samsung_SSD_860_EVO_500GB_S3Z2NB0K761518B"; # bay 5
 
@@ -188,8 +189,7 @@ in
       };
     };
     zpool = {
-      zpool-goinfre = {
-        type = "zpool";
+      zpool-goinfre = mkZpool {
         mode = {
           topology = {
             type = "topology";
@@ -239,8 +239,10 @@ in
         datasets = {
           root = {
             type = "zfs_fs";
-            mountpoint = "legacy";
-            options."com.sun:auto-snapshot" = "true";
+            options = {
+              mountpoint = "legacy";
+              "com.sun:auto-snapshot" = "true";
+            };
           };
         };
       };

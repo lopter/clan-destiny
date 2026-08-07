@@ -1,6 +1,7 @@
-{ lib, self, ... }:
+{ config, lib, self, ... }:
 let
   inherit (self.lib) diskById diskPart;
+  mkZpool = self.lib.mkZpool config.networking.hostId;
 
   nvmeSSD = "/dev/disk/by-id/nvme-AirDisk_1TB_SSD_NF2015R000469P110N";
 
@@ -145,8 +146,7 @@ in
       };
     } // zfsDevices;
     zpool = {
-      jellicent-storage = {
-        type = "zpool";
+      jellicent-storage = mkZpool {
         mode = {
           topology = {
             type = "topology";

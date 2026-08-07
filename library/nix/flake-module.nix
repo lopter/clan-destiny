@@ -21,4 +21,22 @@
     else
       "${diskName}${toString number}";
   flake.lib.diskById = id: "/dev/disk/by-id/${id}";
+  flake.lib.mkZpool = hostId: params:
+    assert lib.assertMsg
+      (builtins.match "[0-9a-fA-F]{8}" hostId != null)
+      "mkZpool: hostId must be 8 hexadecimal characters (networking.hostId), got ${hostId}";
+    params // {
+      type = "zpool";
+      preCreateHook = ''
+        # Set our hostId so that we don't inherit the one from the installer
+        # environment, otherwise the pool won't import once we reboot after
+        # the install:
+        if [ -L /etc/hostid ]; then
+          # Move the file from the installer out of the way so that we don't
+          # try to write directly into the read-only nix store.
+          mv /etc/hostid /etc/hostid.orig
+        fi
+        zgenhostid -f ${lib.escapeShellArg hostId}
+      '';
+    };
 }

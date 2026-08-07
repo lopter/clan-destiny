@@ -4,6 +4,7 @@ let
   inherit (config.networking) hostName;
 
   hostId = lib.lists.last (builtins.split "-" hostName);
+  mkZpool = self.lib.mkZpool config.networking.hostId;
 
   sataSSD = "/dev/disk/by-id/ata-Samsung_SSD_870_EVO_4TB_S6P3NS0W300955A";
 
@@ -87,8 +88,7 @@ in
       };
     };
     zpool = {
-      "${hostId}-system" = {
-        type = "zpool";
+      "${hostId}-system" = mkZpool {
         rootFsOptions = ZfsBaseRootFsOptions // {
           keylocation = "file://${zfsKeysDir}/zpool-${hostId}-system.key";
         };

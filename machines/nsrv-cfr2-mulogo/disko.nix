@@ -9,6 +9,7 @@ let
   inherit (config.networking) hostName;
 
   hostId = lib.lists.last (builtins.split "-" hostName);
+  mkZpool = self.lib.mkZpool config.networking.hostId;
 
   sataSSD = diskById "ata-SanDisk_X600_2.5_7MM_SATA_256GB_182292800740";
 
@@ -114,8 +115,7 @@ in
     }
     // zfsDevices;
     zpool = {
-      "${hostId}-system" = {
-        type = "zpool";
+      "${hostId}-system" = mkZpool {
         rootFsOptions = ZfsBaseRootFsOptions;
         options = {
           ashift = "12";
