@@ -79,16 +79,17 @@ in
       inherit (self.lib) zoneFromHostname mkLocalVirtualMac;
 
       mkContainer =
-      let
-        macvlans = interfacesByRole.lan;
-        defaultOptions = {
-          inherit macvlans;
-          ephemeral = true;
-          autoStart = true;
-          specialArgs = { inherit self; };
-        };
-      in
-        containerConfig: defaultOptions // containerConfig // {
+        containerConfig:
+        let
+          macvlans = containerConfig.macvlans or interfacesByRole.lan;
+          defaultOptions = {
+            inherit macvlans;
+            ephemeral = true;
+            autoStart = true;
+            specialArgs = { inherit self; };
+          };
+        in
+        defaultOptions // containerConfig // {
           config =
             { ... }:
             {
