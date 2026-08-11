@@ -292,13 +292,13 @@ output:
     # 25KHz is standard PC fan frequency, minimises buzzing
     frequency: "25000 Hz" 
 
-    # my fans stop working below 13% powerful.
-    # also they're  powerful and loud, cap their max speed to 80%
-    min_power: 13%
+    # The spec for my fans says 420 RPM at 20% PWM which feels like a good floor:
+    min_power: 20%
     max_power: 80%
 
-    # At 0, actually turn it off, otherwise the power keeps going.
-    zero_means_zero: true
+    # Never fully stop: when the PID asks for 0 (at/below target), floor the
+    # fans at min_power to keep positive pressure in the cabinet for dust control.
+    zero_means_zero: false
 
   # This proxy output takes its input
   # if the manual fan control is on, use the level from that
