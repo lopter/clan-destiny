@@ -21,6 +21,7 @@
       htop
       iftop
       inetutils
+      iperf
       iptables
       jq
       libcap_ng
