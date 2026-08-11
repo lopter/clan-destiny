@@ -49,6 +49,7 @@
     syncthing = ./syncthing.nix;
     syncthing-users-vars = ./syncthing-users-vars.nix;
     typed-tags = ./typed-tags.nix;
+    udm-reconcile = ./udm-reconcile.nix;
     unbound = ./unbound.nix;
     usergroups = ./usergroups.nix;
     vault = ./vault.nix;

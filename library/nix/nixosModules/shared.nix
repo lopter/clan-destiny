@@ -44,6 +44,7 @@ in
     self.nixosModules.starrs-gate
     self.nixosModules.syncthing
     self.nixosModules.typed-tags
+    self.nixosModules.udm-reconcile
     self.nixosModules.unbound
     self.nixosModules.usergroups
     self.nixosModules.vault
