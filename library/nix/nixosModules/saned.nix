@@ -35,6 +35,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    hardware.sane.enable = true;
+
     services.saned = {
       enable = true;
       extraConfig = lib.concatStringsSep "\n" cfg.allowFrom;
