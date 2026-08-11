@@ -339,6 +339,11 @@ in
                   definedAliases = [ "ddg" ];
                   icon = "https://duckduckgo.com/favicon.ico";
                 };
+                "FreeCAD Wiki" = {
+                  urls = [ { template = "https://wiki.freecad.org/index.php?search={searchTerms}"; } ];
+                  definedAliases = [ "fw" ];
+                  icon = "https://wiki.freecad.org/images/FreeCAD-logo.svg";
+                };
                 "Debian Packages" = {
                   urls = [ { template = "https://packages.debian.org/search?keywords={searchTerms}"; } ];
                   definedAliases = [ "dpkg" ];
