@@ -43,8 +43,7 @@ let
   diskSize = "40G";
   ovmfVars = "${diskDir}/OVMF_VARS.fd";
 
-  installerIso =
-    self.nixosConfigurations.nixos-installer-clan-test-x86_64-linux.config.system.build.isoImage;
+  installerIso = "dummy"; # for reinstall replace "dummy" with self.nixosConfigurations.nixos-installer-clan-test-x86_64-linux.config.system.build.isoImage
 in
 {
   options.clan-destiny.clan-test = {
@@ -190,7 +189,8 @@ in
         exec 3<>"$TAPDEV"
 
         MACADDR=$(cat /sys/class/net/${macvtapName}/address)
-        ISO=$(echo ${installerIso}/iso/*.iso)
+        # Uncomment for reinstall:
+        # ISO=$(echo ${installerIso}/iso/*.iso)
 
         # Prefer the disk via an explicit bootindex (0 = disk, 1 = installer
         # CD): a blank disk falls through to the installer, an installed disk
@@ -208,14 +208,16 @@ in
           -drive if=pflash,format=raw,unit=1,file=${ovmfVars} \
           -drive file=${diskImage},format=raw,if=none,id=disk,cache=none,aio=native \
           -device virtio-blk-pci,drive=disk,bootindex=0 \
-          -drive file="$ISO",format=raw,if=none,id=installer,readonly=on \
-          -device ide-cd,drive=installer,bootindex=1 \
           -boot menu=on \
           -netdev tap,id=net0,fd=3 \
           -device virtio-net-pci,netdev=net0,mac="$MACADDR" \
           -qmp unix:"$RUNTIME_DIRECTORY/qmp.sock",server,nowait \
           -chardev socket,id=serial0,path="$RUNTIME_DIRECTORY/console.sock",server=on,wait=off \
           -serial chardev:serial0
+
+        # For reinstall:
+        # -drive file="$ISO",format=raw,if=none,id=installer,readonly=on \
+        # -device ide-cd,drive=installer,bootindex=1 \
       '';
 
       unitConfig.ConditionPathExists = diskImage;
