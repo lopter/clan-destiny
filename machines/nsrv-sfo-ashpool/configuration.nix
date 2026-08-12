@@ -10,8 +10,6 @@ in
 
   networking.hostId = "78410b1c";
 
-  clan.core.networking.zerotier.controller.enable = false;
-
   clan-destiny = {
     acl-watcher.enable = false; # TODO: see why it does not work
     certbot-vault.enable = true;
