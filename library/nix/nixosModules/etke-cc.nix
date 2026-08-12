@@ -135,7 +135,7 @@ in
           publicKey.secret = false;
           privateKey = { };
         };
-        runtimeInputs = pkgs: [ pkgs.openssh ];
+        runtimeInputs = [ pkgs.openssh ];
         script = ''
           ssh-keygen -t ed25519 -N "" -C "" -f "$out/key"
           mv "$out/key" "$out/privateKey"

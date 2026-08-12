@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -96,7 +97,7 @@ in
         type = "hidden";
         persist = true;
       };
-      runtimeInputs = pkgs: with pkgs; [ coreutils gawk pwgen ];
+      runtimeInputs = with pkgs; [ coreutils gawk pwgen ];
       script = ''
         trim() { awk '{ gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print }'; }
 

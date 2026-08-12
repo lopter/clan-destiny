@@ -40,7 +40,7 @@ in
         type = "hidden";
         persist = true;
       };
-      runtimeInputs = pkgs: with pkgs; [ coreutils gawk ];
+      runtimeInputs = with pkgs; [ coreutils gawk ];
       script = ''
         trim() {
           awk '{ gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print }'

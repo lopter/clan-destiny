@@ -32,7 +32,7 @@ in
           key = { inherit owner group; };
           apiKey = { inherit owner group; };
         };
-        runtimeInputs = pkgs: with pkgs; [
+        runtimeInputs = with pkgs; [
           coreutils
           gawk
           gnugrep

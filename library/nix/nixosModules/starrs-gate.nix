@@ -105,7 +105,7 @@ in
         description = "User password for ${cfg.user} (leave empty to generate one)";
         type = "hidden";
       };
-      runtimeInputs = pkgs: with pkgs; [
+      runtimeInputs = with pkgs; [
         coreutils
         xkcdpass
         mkpasswd
