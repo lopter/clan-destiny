@@ -5,11 +5,13 @@
     catppuccin.url = "github:catppuccin/nix";
     catppuccin.inputs.nixpkgs.follows = "nixpkgs";
 
-    clan-core.follows = "destiny-core/clan-core";
-    # clan-core.url = "git+file:///stash/home/kal/cu/src/nix/clan-core?ref=lo-vars-recall-prompts";
+    clan-core.url = "git+https://git.clan.lol/clan/clan-core?ref=main&shallow=1";
+    # clan-core.url = "git+file:///stash/home/kal/cu/src/nix/clan-core/main?ref=lo-mixed-systems";
     # clan-core.url = "git+file:///Users/kal/src/nix/clan-core/main?ref=lo-mixed-systems";
     clan-core.inputs.nixpkgs.follows = "nixpkgs";
+    clan-core.inputs.nix-darwin.follows = "nix-darwin";
     clan-core.inputs.flake-parts.follows = "flake-parts";
+    clan-core.inputs.treefmt-nix.follows = "destiny-core/treefmt-nix";
 
     destiny-core.url = "git+ssh://gitolite@gitolite.kalessin.fr/destiny-core?ref=wip";
     # destiny-core.url = "git+file:///Users/kal/projs/destiny-core/wip";
@@ -114,15 +116,15 @@
                 name = "sshd";
                 input = "clan-core";
               };
-              roles.server.tags.all = { };
-              roles.client.tags.all = { };
+              roles.server.tags = [ "all" ];
+              roles.client.tags = [ "all" ];
             };
             user-root = {
               module = {
                 name = "users";
                 input = "clan-core";
               };
-              roles.default.tags.all = { };
+              roles.default.tags = [ "all" ];
               roles.default.settings = {
                 user = "root";
                 prompt = false;
