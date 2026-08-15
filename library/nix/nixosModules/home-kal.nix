@@ -19,16 +19,6 @@ let
   user = "kal";
   userAuthorizedSSHKey = config.clan-destiny.typed-tags.knownSshKeys.louisGPGAuthKey;
 
-  toolbeltWrapped = pkgs.symlinkJoin {
-    name = "clan-destiny-toolbelt";
-    paths = [ destiny-core.packages.${system}.toolbelt ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/clan-destiny \
-        --set DESTINY_CONFIG_OUT ${destiny-config.packages.${system}.config}
-    '';
-  };
-
   locale = "en_US.UTF-8";
   environ = {
     inherit locale;
@@ -163,7 +153,7 @@ in
           xkcdpass
           yt-dlp
 
-          toolbeltWrapped
+          self.packages.${system}.toolbelt
         ]
         ++ (with destiny-core.packages.${system}; [
           scp-untrusted

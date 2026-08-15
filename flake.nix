@@ -318,6 +318,17 @@
                 setBuildFlagsAttrsOverride
               ];
 
+            packages.toolbelt = pkgs.symlinkJoin {
+              name = "clan-destiny";
+              paths = [ inputs'.destiny-core.packages.toolbelt ];
+              nativeBuildInputs = [ pkgs.makeWrapper ];
+              postBuild = ''
+                wrapProgram $out/bin/clan-destiny \
+                  --prefix PATH : ${lib.makeBinPath [ inputs'.clan-core.packages.clan-cli ]} \
+                  --set DESTINY_CONFIG_OUT ${inputs'.destiny-config.packages.config}
+              '';
+            };
+
             devShells =
             let
               mkShell = attrs: pkgs.mkShell (attrs // {
