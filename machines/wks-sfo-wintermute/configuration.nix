@@ -30,6 +30,7 @@ in
       enable = true;
       clients = [
         "lady-3jane"
+        "straylight"
       ];
     };
     gaming = {

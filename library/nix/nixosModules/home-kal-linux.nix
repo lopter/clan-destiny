@@ -79,7 +79,6 @@ in
           piper
           signal-desktop
           slurp
-          tidal-hifi
           ungoogled-chromium
           unoconv
           unzip
@@ -90,7 +89,9 @@ in
           zeal
           zotero
         ]
-        ++ (with plasma-manager.packages.${system}; [
+        ++ lib.optionals (!pkgs.stdenv.hostPlatform.isAarch64) [
+          tidal-hifi
+        ] ++ (with plasma-manager.packages.${system}; [
           rc2nix
         ])
         ++ (with clan-core.packages.${system}; [

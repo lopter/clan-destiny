@@ -54,6 +54,9 @@
 
     nixpkgs-mindforger.url = "git+https://github.com/lopter/nixpkgs?ref=lo-mindforger&shallow=1";
 
+    nixos-apple-silicon.url = "github:nix-community/nixos-apple-silicon?rev=3902c801519264191a7c3dfec8dd1f9faeb38fd5"; # linux 7.0
+    nixos-apple-silicon.inputs.nixpkgs.follows = "nixpkgs";
+
     nixos-hardware.url = "github:NixOS/nixos-hardware";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -144,6 +147,7 @@
                 "nsrv-cfr-scylla"
                 "rpi-cdg-hass"
                 "nsrv-cfr2-mulogo"
+                "straylight"
                 "wks-sfo-wintermute"
               ];
               mkMachine =
@@ -208,12 +212,13 @@
             installerModule =
               {
                 config,
+                inputs,
                 lib,
                 pkgs,
                 ...
               }:
               let
-                destiny-core' = inputs'.destiny-core.packages;
+                destiny-core' = inputs.destiny-core.packages.${pkgs.stdenv.hostPlatform.system};
                 rootSshAuthorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
               in
               {
@@ -242,8 +247,6 @@
                 ;
             };
             baseModules = [
-              "${inputs.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
-
               installerModule
               maybeKnownSshKeysModule
 
@@ -254,36 +257,81 @@
               self.nixosModules.typed-tags
             ];
             mkInstaller =
-              extraModules:
+              cdModule:
+              { system, extraModules }:
               lib.nixosSystem {
-                system = "x86_64-linux";
-                inherit specialArgs;
-                modules = baseModules ++ extraModules;
+                inherit specialArgs system;
+                modules = [ cdModule ] ++ baseModules ++ extraModules;
               };
+            mkNixosInstaller = mkInstaller "${inputs.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix";
+            mkAsahiNixosInstaller = mkInstaller inputs.nixos-apple-silicon.nixosModules.apple-silicon-installer;
           in
           {
-            nixos-installer-x86_64-linux = mkInstaller [
-              { networking.hostName = "clan-destiny-rescue"; }
-            ];
+            nixos-installer-x86_64-linux = mkNixosInstaller {
+              system = "x86_64-linux";
+              extraModules = [ { networking.hostName = "clan-destiny-rescue"; } ];
+            };
             # Installer for the clan-test QEMU VM: same base as the rescue ISO
             # but with a serial console on ttyS0 (the VM wires ttyS0 to a UNIX
             # socket reachable via `console-clan-test`), so the installer is
             # operable — and the install can run — without depending on the VM's
             # network. ttyS0 is last so it is the primary console (kernel +
             # auto-login getty). Kept separate so the rescue ISO is unaffected.
-            nixos-installer-clan-test-x86_64-linux = mkInstaller [
-              { networking.hostName = "clan-test-installer"; }
-              { boot.kernelParams = [ "console=tty0" "console=ttyS0,115200" ]; }
-            ];
-            nixos-installer-t2-x86_64-linux = mkInstaller [
-              { networking.hostName = "clan-destiny-rescue-t2"; }
-              inputs.nixos-hardware.nixosModules.apple-t2
-              {
-                hardware.apple-t2.firmware.enable = true;
-                nixpkgs.config.allowUnfreePredicate =
-                  pkg: builtins.elem (lib.getName pkg) [ "brcm-firmware" "brcm-firmware-sonoma-zstd" ];
-              }
-            ];
+            nixos-installer-clan-test-x86_64-linux = mkNixosInstaller {
+              system = "x86_64-linux";
+              extraModules = [
+                { networking.hostName = "clan-test-installer"; }
+                { boot.kernelParams = [ "console=tty0" "console=ttyS0,115200" ]; }
+              ];
+            };
+            nixos-installer-t2-x86_64-linux = mkNixosInstaller {
+              system = "x86_64-linux";
+              extraModules = [
+                { networking.hostName = "clan-destiny-rescue-t2"; }
+                inputs.nixos-hardware.nixosModules.apple-t2
+                {
+                  hardware.apple-t2.firmware.enable = true;
+                  nixpkgs.config.allowUnfreePredicate =
+                    pkg: builtins.elem (lib.getName pkg) [ "brcm-firmware" "brcm-firmware-sonoma-zstd" ];
+                }
+              ];
+            };
+            nixos-installer-asahi-aarch64-linux = mkAsahiNixosInstaller {
+              system = "aarch64-linux";
+              extraModules = [
+                {
+                  boot.supportedFilesystems.zfs = lib.mkForce true;
+                  hardware.asahi.enable = true;
+                  hardware.asahi.pkgsSystem = "x86_64-linux";
+                  # hardware.asahi.peripheralFirmwareDirectory = ./.;
+                  networking.hostName = "clan-destiny-rescue-asahi";
+                  networking.modemmanager.enable = false;
+                  nixpkgs.hostPlatform = "aarch64-linux";
+                  nixpkgs.buildPlatform = "x86_64-linux";
+                  # NetworkManager is built with `-Dmodem_manager=true` and
+                  # keeps `modemmanager` in its closure regardless of the
+                  # `networking.modemmanager.enable` option (which only governs
+                  # the service). ModemManager fails to cross-compile from
+                  # x86_64 (its gdbus-codegen object-manager glue is not emitted
+                  # under cross), and a rescue ISO does not need WWAN support, so
+                  # rebuild NetworkManager without it to drop it from the graph.
+                  nixpkgs.overlays = [
+                    (final: prev: {
+                      networkmanager = prev.networkmanager.overrideAttrs (old: {
+                        buildInputs = builtins.filter (
+                          p: (p.pname or "") != "modemmanager"
+                        ) old.buildInputs;
+                        mesonFlags =
+                          builtins.filter (
+                            f: f != (final.lib.mesonBool "modem_manager" true)
+                          ) old.mesonFlags
+                          ++ [ (final.lib.mesonBool "modem_manager" false) ];
+                      });
+                    })
+                  ];
+                }
+              ];
+            };
           }
         );
 
