@@ -72,6 +72,8 @@ in
       settings.state-version.enable = true;
     };
 
+    networking.networkmanager.wifi.backend = lib.mkDefault "iwd";
+
     nixpkgs.overlays = import (destiny-core + "/third_party/overlays.nix");
 
     i18n.defaultLocale = "en_US.UTF-8";
