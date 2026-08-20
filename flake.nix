@@ -50,7 +50,6 @@
 
     nixpkgs.follows = "destiny-core/nixpkgs";
     # nixpkgs.url = "git+file:///Users/kal/src/nix/nixpkgs/nixos-unstable-lo-patches";
-    nixpkgs-unfree.follows = "destiny-core/nixpkgs-unfree";
 
     nixpkgs-mindforger.url = "git+https://github.com/lopter/nixpkgs?ref=lo-mindforger&shallow=1";
 
