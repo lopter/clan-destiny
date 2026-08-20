@@ -1,6 +1,9 @@
 { config, lib, self, ... }:
 let
   inherit (self.lib) diskById diskPart;
+  inherit (config.networking) hostName;
+
+  hostId = lib.lists.last (builtins.split "-" hostName);
   mkZpool = self.lib.mkZpool config.networking.hostId;
 
   nvmeSSD = "/dev/disk/by-id/nvme-AirDisk_1TB_SSD_NF2015R000469P110N";
@@ -35,11 +38,11 @@ let
           type = "gpt";
           partitions = {
             zfs = {
-              label = "jellicent-zpool-storage-${driveBayNo}";
+              label = "${hostId}-zpool-storage-${driveBayNo}";
               start = "8M";
               content = {
                 type = "zfs";
-                pool = "jellicent-storage";
+                pool = "${hostId}-storage";
               };
             };
           };
@@ -54,6 +57,8 @@ let
   zfsDevices = lib.mapAttrs' mkZfsDisk hddIdsByBay;
 
   zfsKeysDir = "/run/zfs-keys";
+
+  familyUsers = builtins.attrNames self.inputs.destiny-config.lib.usergroups.familyUsers;
 in
 {
   disko.enableConfig = false;
@@ -80,7 +85,7 @@ in
             swap = {
               priority = 2;
               size = "32G";
-              label = "jellicent-swap";
+              label = "${hostId}-swap";
               content = {
                 type = "swap";
                 discardPolicy = "both";
@@ -90,9 +95,9 @@ in
             luks = {
               priority = 3;
               size = "100%";
-              label = "jellicent-luks-system";
+              label = "${hostId}-luks-system";
               content = {
-                name = "jellicent-system";
+                name = "${hostId}-system";
                 type = "luks";
                 settings = luksSettings { isSSD = true; };
                 content = {
@@ -158,8 +163,8 @@ in
                 #
                 # [some assumptions]: https://github.com/nix-community/disko/blob/ff3568858c54bd306e9e1f2886f0f781df307dff/lib/types/zpool.nix#L238
                 members = [
-                  "/dev/disk/by-partlabel/jellicent-zpool-storage-1"
-                  "/dev/disk/by-partlabel/jellicent-zpool-storage-2"
+                  "/dev/disk/by-partlabel/${hostId}-zpool-storage-1"
+                  "/dev/disk/by-partlabel/${hostId}-zpool-storage-2"
                 ];
               }
             ];
@@ -173,7 +178,7 @@ in
           "com.sun:auto-snapshot" = "false";
           encryption = "on";
           keyformat = "passphrase";
-          keylocation = "file://${zfsKeysDir}/zpool-jellicent-storage.key";
+          keylocation = "file://${zfsKeysDir}/zpool-${hostId}-storage.key";
           # Use legacy since we'll use the fileSystems option to mount the zfs
           # datasets (see note in `boot.zfs.extraPools`):
           mountpoint = "legacy";
@@ -185,7 +190,22 @@ in
           "feature@lz4_compress" = "enabled";
           "feature@raidz_expansion" = "enabled";
         };
-        datasets = {
+        datasets =
+        let
+          homeDatasets = lib.pipe familyUsers [
+            (builtins.concatMap mkHomeDatasets)
+            builtins.listToAttrs
+          ];
+          mkHomeDatasets = user: [
+            (lib.nameValuePair "home/${user}" fsCfg)
+            (lib.nameValuePair "home/${user}/syncthing" (fsCfg // { options.snapdir = "hidden"; }))
+          ];
+          fsCfg = {
+            type = "zfs_fs";
+            options."com.sun:auto-snapshot" = "true";
+          };
+        in
+        homeDatasets // {
           goinfre = {
             type = "zfs_fs";
             options.recordsize = "1M";
@@ -195,6 +215,8 @@ in
             type = "zfs_fs";
             options.recordsize = "16K";
             options."com.sun:auto-snapshot" = "true";
+            options.devices = "off";
+            options.setuid = "off";
           };
         };
       };
@@ -203,7 +225,7 @@ in
 
   boot.initrd = {
     luks.devices = {
-      "jellicent-system" = (luksSettings { isSSD = true; }) // {
+      "${hostId}-system" = (luksSettings { isSSD = true; }) // {
         device = self.lib.diskPart 3 nvmeSSD;
         keyFileTimeout = 30;
       };
@@ -221,21 +243,35 @@ in
   fileSystems =
   let
     jellicentSystemVolume = { name, options ? [ ] }: {
-      device = "/dev/mapper/jellicent-system";
+      device = "/dev/mapper/${hostId}-system";
       fsType = "btrfs";
       options =
         [ "subvol=${name}" ]
         ++ options
         ++ lib.optionals allowDiscards [ "discard=async" ];
     };
-    mkHomeFs = user: lib.nameValuePair "/stash/home/${user}" {
-      device = "jellicent-storage/home/${user}";
-      fsType = "zfs";
-    };
-    familyUsers = builtins.attrNames self.inputs.destiny-config.lib.usergroups.familyUsers;
-    homeDirs = lib.genAttrs' familyUsers mkHomeFs;
+    homeMounts = lib.pipe familyUsers [
+      (builtins.concatMap mkHomeMount)
+      builtins.listToAttrs
+    ];
+    mkHomeMount = user: [
+      {
+        name = "/stash/home/${user}";
+        value = {
+          device = "${hostId}-storage/home/${user}";
+          fsType = "zfs";
+        };
+      }
+      {
+        name = "/stash/home/${user}/syncthing";
+        value = {
+          device = "${hostId}-storage/home/${user}/syncthing";
+          fsType = "zfs";
+        };
+      }
+    ];
   in
-  homeDirs // {
+  homeMounts // {
     "/" = jellicentSystemVolume {
       name = "root";
     };
@@ -270,11 +306,11 @@ in
       options = [ "nodev" "nosuid" ];
     };
     "/stash/goinfre" = {
-      device = "jellicent-storage/goinfre";
+      device = "${hostId}-storage/goinfre";
       fsType = "zfs";
     };
     "/stash/home" = {
-      device = "jellicent-storage/home";
+      device = "${hostId}-storage/home";
       fsType = "zfs";
     };
   };

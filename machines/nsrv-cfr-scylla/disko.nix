@@ -64,6 +64,8 @@ let
   zfsDevices = lib.mapAttrs' mkZfsDisk hddIdsByBay;
 
   zfsKeysDir = "/run/zfs-keys";
+
+  familyUsers = builtins.attrNames self.inputs.destiny-config.lib.usergroups.familyUsers;
 in
 {
   disko.enableConfig = false;
@@ -266,14 +268,28 @@ in
 
   fileSystems =
   let
-    mkHomeFs = user: lib.nameValuePair "/stash/home/${user}" {
-      device = "zpool-goinfre/home/${user}";
-      fsType = "zfs";
-    };
-    familyUsers = builtins.attrNames self.inputs.destiny-config.lib.usergroups.familyUsers;
-    homeDirs = lib.genAttrs' familyUsers mkHomeFs;
+    homeMounts = lib.pipe familyUsers [
+      (builtins.concatMap mkHomeMount)
+      builtins.listToAttrs
+    ];
+    mkHomeMount = user: [
+      {
+        name = "/stash/home/${user}";
+        value = {
+          device = "zpool-goinfre/home/${user}";
+          fsType = "zfs";
+        };
+      }
+      {
+        name = "/stash/home/${user}/syncthing";
+        value = {
+          device = "zpool-goinfre/home/${user}/syncthing";
+          fsType = "zfs";
+        };
+      }
+    ];
   in
-  homeDirs // {
+  homeMounts // {
     "/" = {
       device = "/dev/vgScyllaSystem/lvRoot";
       fsType = "ext4";

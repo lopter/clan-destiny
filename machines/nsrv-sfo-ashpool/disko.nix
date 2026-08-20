@@ -98,15 +98,18 @@ in
         };
         datasets =
         let
-          mkHomeDataset = user: lib.nameValuePair "home/${user}" {
+          homeDatasets = lib.pipe familyUsers [
+            (builtins.concatMap mkHomeDatasets)
+            builtins.listToAttrs
+          ];
+          mkHomeDatasets = user: [
+            (lib.nameValuePair "home/${user}" fsCfg)
+            (lib.nameValuePair "home/${user}/syncthing" (fsCfg // { options.snapdir = "hidden"; }))
+          ];
+          fsCfg = {
             type = "zfs_fs";
-            options = {
-              "com.sun:auto-snapshot" = "true";
-              devices = "off";
-              setuid = "off";
-            };
+            options."com.sun:auto-snapshot" = "true";
           };
-          homeDatasets = lib.genAttrs' familyUsers mkHomeDataset;
         in
         homeDatasets // {
           root.type = "zfs_fs";
@@ -192,13 +195,28 @@ in
 
   fileSystems =
   let
-    mkHomeFs = user: lib.nameValuePair "/stash/home/${user}" {
-      device = "${hostId}-system/home/${user}";
-      fsType = "zfs";
-    };
-    homeDirs = lib.genAttrs' familyUsers mkHomeFs;
+    homeMounts = lib.pipe familyUsers [
+      (builtins.concatMap mkHomeMount)
+      builtins.listToAttrs
+    ];
+    mkHomeMount = user: [
+      {
+        name = "/stash/home/${user}";
+        value = {
+          device = "${hostId}-system/home/${user}";
+          fsType = "zfs";
+        };
+      }
+      {
+        name = "/stash/home/${user}/syncthing";
+        value = {
+          device = "${hostId}-system/home/${user}/syncthing";
+          fsType = "zfs";
+        };
+      }
+    ];
   in
-  homeDirs // {
+  homeMounts // {
     "/" = {
       device = "${hostId}-system/root";
       fsType = "zfs";
