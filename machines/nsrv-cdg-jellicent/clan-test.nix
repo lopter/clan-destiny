@@ -22,7 +22,7 @@
 #   test clan registers during install survives host reboots.
 #
 # Run `init-clan-test` on the host to create the disk image before first boot.
-{ config, lib, pkgs, self, ... }:
+{ config, lib, pkgs, ... }:
 let
   cfg = config.clan-destiny.clan-test;
   inherit (config.clan-destiny.typed-tags) interfacesByRole;
@@ -47,6 +47,7 @@ let
 in
 {
   options.clan-destiny.clan-test = {
+    enable = lib.mkEnableOption "Turn the VM on or off";
     vlanId = lib.mkOption {
       type = lib.types.ints.between 1 4094;
       description = "VLAN ID for the ${vmName} VM's macvtap interface.";
@@ -152,7 +153,7 @@ in
       };
     };
 
-    systemd.services."qemu-${vmName}" = {
+    systemd.services."qemu-${vmName}" = lib.mkIf cfg.enable {
       description = "QEMU NixOS VM: ${vmName}";
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
