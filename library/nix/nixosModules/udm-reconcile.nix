@@ -12,6 +12,13 @@ let
   cfg = config.clan-destiny.udm-reconcile;
   vars = config.clan.core.vars.generators.clan-destiny-udm-reconcile;
   toolbelt = self.inputs.destiny-core.packages.${system}.toolbelt;
+
+  # Rendered to the Nix store (world-readable): these are topology, not the
+  # SSH secret, which stays in LoadCredential below.
+  routingPolicyFile =
+    (pkgs.formats.json { }).generate
+      "udm-routing-policy.json"
+      cfg.routingPolicyRules;
 in
 {
   options.clan-destiny.udm-reconcile = {
@@ -29,6 +36,53 @@ in
       type = lib.types.nonEmptyStr;
       default = "hourly";
       description = "systemd OnCalendar for the reconcile timer.";
+    };
+    routingPolicyRules = lib.mkOption {
+      default = [ ];
+      description = ''
+        Extra `ip rule` routing-policy entries reconciled onto the UDM on
+        every run. UniFi owns the base ruleset; these are (re-)installed on
+        top and survive a UDM reboot or controller re-provision only until
+        the next reconcile. Prefs must stay clear of the ones UniFi assigns.
+      '';
+      type = lib.types.listOf (lib.types.submodule {
+        options = {
+          family = lib.mkOption {
+            type = lib.types.enum [ "inet" "inet6" ];
+            default = "inet6";
+            description = "Address family the rule matches.";
+          };
+          priority = lib.mkOption {
+            type = lib.types.ints.between 1 32766;
+            description = "Rule preference; also the reconcile key.";
+          };
+          action = lib.mkOption {
+            type = lib.types.enum [
+              "lookup"
+              "unreachable"
+              "blackhole"
+              "prohibit"
+            ];
+            default = "lookup";
+            description = "What the rule does when it matches.";
+          };
+          iif = lib.mkOption {
+            type = lib.types.nullOr lib.types.nonEmptyStr;
+            default = null;
+            description = "Match packets arriving on this interface.";
+          };
+          from = lib.mkOption {
+            type = lib.types.nullOr lib.types.nonEmptyStr;
+            default = null;
+            description = "Match packets with this source prefix.";
+          };
+          table = lib.mkOption {
+            type = lib.types.nullOr lib.types.nonEmptyStr;
+            default = null;
+            description = "Routing table to consult (action = lookup).";
+          };
+        };
+      });
     };
   };
 
@@ -65,6 +119,7 @@ in
           "udm" "reconcile"
           "--host" cfg.targetHost
           "--user" cfg.user
+          "--routing-policy-file" routingPolicyFile
           "--password-file"
         ]} %d/udm-ssh-password";
         LoadCredential = [ "udm-ssh-password:${vars.files.ssh-password.path}" ];
