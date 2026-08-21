@@ -1,4 +1,5 @@
-# Configure OpenSSH with mosh.
+# Configure OpenSSH with mosh and allow machines to pull from
+# gitolite.kalessin.fr
 { config, lib, ... }:
 let
   cfg = config.clan-destiny.ssh;
@@ -36,6 +37,16 @@ in
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "yes";
     };
+    programs.ssh.extraConfig =
+    let
+      hostKey = config.clan.core.vars.generators.openssh.files."ssh.id_ed25519".path;
+    in
+      ''
+        Match host gitolite.kalessin.fr localuser root
+            User gitolite
+            IdentityFile ${hostKey}
+            IdentitiesOnly yes
+      '';
     networking.firewall.allowedUDPPortRanges = [ cfg.moshPortsRange ];
     programs.mosh.enable = true;
   };
