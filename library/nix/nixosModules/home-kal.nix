@@ -1152,24 +1152,24 @@ in
       programs.ssh = {
         enable = true;
         enableDefaultConfig = false;
-        matchBlocks = destiny-config.lib.sshMatchBlocks // {
-          "codereview.qt-project.org" = {
-            port = 29418;
-            user = "lopter";
-            extraOptions.PubkeyAcceptedKeyTypes = "+ssh-rsa";
+        settings = destiny-config.lib.sshMatchBlocks // {
+          "Host codereview.qt-project.org" = {
+            Port = 29418;
+            User = "lopter";
+            PubkeyAcceptedKeyTypes = "+ssh-rsa";
           };
-          "*" = {
-            compression = true;
-            controlMaster = "auto";
-            controlPath =
+          "Host *" = {
+            Compression = true;
+            ControlMaster = "auto";
+            ControlPath =
               if isDarwin
               then "/Users/${user}/.ssh/master-%r@%h:%p"
               else "/run/user/${toString usergroups.users.${user}.uid}/ssh/master-%r@%h:%p";
-            controlPersist = "10m";
-            forwardAgent = false;
-            serverAliveInterval = 20;
-            serverAliveCountMax = 3;
-            extraOptions.VisualHostKey = "yes";
+            ControlPersist = "10m";
+            ForwardAgent = false;
+            ServerAliveInterval = 20;
+            ServerAliveCountMax = 3;
+            VisualHostKey = "yes";
           };
         };
       };
