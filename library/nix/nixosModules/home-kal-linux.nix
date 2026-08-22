@@ -120,8 +120,8 @@ in
         enable = true;
         defaultProfile = "Catppuccin";
         profiles.Catppuccin = {
-          font.name = "Inconsolata";
-          font.size = 13;
+          font.name = "Inconsolata Nerd Font Mono";
+          font.size = config.clan-destiny.fixedWidthFontSize;
           colorScheme = "Catppuccin-Late";
           extraConfig.Scrolling.HistorySize = lib.mkDefault 10000;
         };
@@ -152,13 +152,9 @@ in
         };
 
         fonts = {
-          general = {
-            family = "JetBrains Mono";
-            pointSize = 13;
-          };
           fixedWidth = {
-            family = "Inconsolata";
-            pointSize = 13;
+            family = "Inconsolata Nerd Font Propo";
+            pointSize = config.clan-destiny.fixedWidthFontSize;
           };
         };
 

@@ -28,6 +28,8 @@ in
     };
   };
 
+  home-manager.users.kal.clan-destiny.fixedWidthFontSize = 14;
+
   networking.hostId = "e6659b30";
 
   services = {
