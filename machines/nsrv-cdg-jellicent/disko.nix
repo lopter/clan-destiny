@@ -240,6 +240,14 @@ in
     hdds = builtins.attrValues hddIdsByBay;
   };
 
+  clan-destiny.fsflip.zfs.datasets."${hostId}-storage/backups/home" = {
+    options = {
+      mountpoint = "none";
+      recordsize = "128K";
+      "com.sun:auto-snapshot" = "false";
+    };
+  };
+
   fileSystems =
   let
     jellicentSystemVolume = { name, options ? [ ] }: {
