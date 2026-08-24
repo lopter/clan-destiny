@@ -196,15 +196,19 @@ in
       in
       [
         (lib.nameValuePair "= /${name}" { return = "301 /${name}/"; })
-        # Serve the landing file directly (no `index`): an `index` internal
-        # redirect to `/${name}/index.html` would fall through to the `/${name}/`
-        # proxy below and 404 against the Anki backend. The request URI `/${name}/`
-        # has no extension, so set the type explicitly.
+        # Landing page. `= /${name}/` internally rewrites to `/${name}/index.html`,
+        # which the exact location below serves as a file. The exact match
+        # outranks the `/${name}/` proxy prefix, so the landing does not fall
+        # through to the Anki backend. Aliasing the file directly on `= /${name}/`
+        # instead is wrong: because the URI ends in `/`, nginx's index module
+        # appends `index.html` a second time (…/index.html/index.html) and 500s.
         (lib.nameValuePair "= /${name}/" {
-          alias = landingPage + "/index.html";
           extraConfig = ''
-            default_type "text/html; charset=utf-8";
+            rewrite ^ /${name}/index.html last;
           '';
+        })
+        (lib.nameValuePair "= /${name}/index.html" {
+          alias = landingPage + "/index.html";
         })
         (lib.nameValuePair "/${name}/" {
           proxyPass = "http://127.0.0.1:${toString ankiPort}";
