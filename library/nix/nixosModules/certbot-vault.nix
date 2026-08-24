@@ -20,6 +20,13 @@ let
   certbotPlugins =
     pythonPackages: with pythonPackages; [
       certbot-dns-ovh
+      # certbot-dns-cloudflare is wrongly marked broken in our nixpkgs pin (the
+      # marker predates certbot 5.6.0's migration to the modern cloudflare SDK;
+      # it builds and its tests pass against cloudflare 5.6.0). Drop the marker
+      # locally until the nixpkgs fix lands.
+      (certbot-dns-cloudflare.overridePythonAttrs (old: {
+        meta = old.meta // { broken = false; };
+      }))
       (callPackage (destiny-core + "/third_party/pypi/certbot-plugin-gandi.nix") { })
       (callPackage (destiny-core + "/third_party/pypi/certbot-vault.nix") { })
     ];
@@ -58,6 +65,7 @@ let
         type = lib.types.enum [
           "dns-gandi"
           "dns-ovh"
+          "dns-cloudflare"
         ];
         default = null;
       };
@@ -81,6 +89,10 @@ let
       dns-ovh = [
         "--dns-ovh"
         "--dns-ovh-credentials ${credentialsFile}"
+      ];
+      dns-cloudflare = [
+        "--authenticator dns-cloudflare"
+        "--dns-cloudflare-credentials ${credentialsFile}"
       ];
     };
     flags =
@@ -226,6 +238,12 @@ in
               value = mkPrompt "Your OVH API consumer key for the certbot instance ${name}";
             }
           ];
+          dns-cloudflare = [
+            {
+              name = "${name}-token";
+              value = mkPrompt "Your Cloudflare API token (Zone:DNS:Edit) for the certbot instance ${name}";
+            }
+          ];
         };
       in
         if cases ? ${authenticator} then
@@ -249,6 +267,9 @@ in
             dns_ovh_application_secret = $(cat "$prompts/${name}-application-secret")
             dns_ovh_consumer_key = $(cat "$prompts/${name}-consumer-key")
             EOF
+          '';
+          dns-cloudflare = ''
+            printf "dns_cloudflare_api_token = %s\n" "$(cat "$prompts/${name}-token")" >"$out/${name}-credentials"
           '';
         };
       in
