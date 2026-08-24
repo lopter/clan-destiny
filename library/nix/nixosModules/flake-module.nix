@@ -12,6 +12,7 @@
   };
   flake.nixosModules = {
     acl-watcher = ./acl-watcher.nix;
+    anki-sync-server = ./anki-sync-server.nix;
     avahi = ./avahi.nix;
     backups = ./backups.nix;
     base-pkgs = ./base-pkgs.nix;

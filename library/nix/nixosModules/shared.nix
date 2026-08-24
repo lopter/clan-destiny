@@ -17,6 +17,7 @@ in
     home-manager.nixosModules.home-manager
 
     self.nixosModules.acl-watcher
+    self.nixosModules.anki-sync-server
     self.nixosModules.avahi
     self.nixosModules.backups
     self.nixosModules.base-pkgs
