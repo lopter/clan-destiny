@@ -1,4 +1,4 @@
-{ lib, self, ... }:
+{ lib, self, withSystem, ... }:
 let
   inherit (self.inputs) clan-core destiny-config destiny-core;
   clan-destiny = self;
@@ -905,6 +905,30 @@ in
           printf -- "--> Connecting to %s…\n" "$MACHINE_ID"
           exec fly-pop console --machine "$MACHINE_ID"
         '';
+        # fly.io runs the pop on x86_64, but the admin host may be aarch64. Push
+        # the x86_64 image (built on the x86_64 remote builder) using THIS
+        # system's native skopeo: `skopeo copy nix:…` is arch-agnostic transport
+        # that only reads the image's store paths, so no qemu is needed. Do not
+        # use `.#packages.x86_64-linux.fly-io-pop.copyToRegistry`: that runner is
+        # itself x86_64 and would need emulation on an aarch64 host.
+        packages.pop-copy-to-registry =
+          let
+            flyIoPopX86 = withSystem "x86_64-linux" ({ config, ... }: config.packages.fly-io-pop);
+            inherit (inputs'.nix2container.packages) skopeo-nix2container;
+          in
+          pkgs.writeShellApplication {
+            name = "pop-copy-to-registry";
+            runtimeInputs = [
+              pkgs.jq
+              skopeo-nix2container
+            ];
+            text = ''
+              echo "Copy to registry ${flyIoPopX86.imageName}:${flyIoPopX86.imageTag}"
+              skopeo --insecure-policy copy \
+                nix:${flyIoPopX86} \
+                docker://${flyIoPopX86.imageName}:${flyIoPopX86.imageTag} "$@"
+            '';
+          };
         packages.pop-deploy =
           let
             registriesConf = pkgs.writeText "registries.conf" "unqualified-search-registries = []\n";
@@ -917,9 +941,9 @@ in
               IMAGE_REPO="$1"
               printf -- "--> Redeploying image %s\n" "$IMAGE_REPO"
             else
-              IMAGE_TAG="$(nix eval --raw '.#packages.${system}.fly-io-pop.imageTag')"
+              IMAGE_TAG="$(nix eval --raw '.#packages.x86_64-linux.fly-io-pop.imageTag')"
               IMAGE_REPO="registry.fly.io/clan-destiny-pop:$IMAGE_TAG"
-              nix run -L '.#fly-io-pop.copyToRegistry'
+              nix run -L '.#pop-copy-to-registry'
             fi
             exec fly-pop deploy --image "$IMAGE_REPO"
           '';
