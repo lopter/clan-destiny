@@ -95,6 +95,7 @@
 
           ./library/nix/flake-module.nix
           ./library/nix/nixosModules/flake-module.nix
+          ./library/nix/nixosModules/postgresql/tests/flake-module.nix
           ./library/nix/packages/fly-io-pop/flake-module.nix
         ];
         # https://docs.clan.lol/getting-started/flake-parts/

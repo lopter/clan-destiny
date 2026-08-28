@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, ... }:
 let
   inherit (config.lib.clan-destiny) usergroups;
 
@@ -14,6 +14,14 @@ in
     acl-watcher.enable = false; # TODO: see why it does not work
     certbot-vault.enable = true;
     nginx.nixos-proxy-cache.enable = true;
+    # niks3 (downstream) self-provisions its own database; do not list it here.
+    postgresql = {
+      enable = true;
+      storage = {
+        manage = "zfs";
+        zfsDataset = "ashpool-system/volumes/postgres";
+      };
+    };
     starrs-gate.enable = false;
     syncthing = {
       createUserSystemInstances = [

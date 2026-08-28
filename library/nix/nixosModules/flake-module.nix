@@ -40,6 +40,7 @@
     nixpkgs = ./nixpkgs.nix;
     pihole-ftl = ./pihole-ftl.nix;
     postfix-relay = ./postfix-relay.nix;
+    postgresql = ./postgresql;
     print-server = ./print-server.nix;
     remote-builder = ./remote-builder.nix;
     saned = ./saned.nix;

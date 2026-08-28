@@ -15,6 +15,14 @@ in
   clan-destiny = {
     etke-cc.enable = true;
     nginx.nixos-proxy-cache.enable = true;
+    postgresql = {
+      enable = true;
+      storage.manage = "btrfs-subvolume";
+      # Downstream: grafana's module does not create its DB/role, so it must be
+      # provisioned here (peer auth; service user "grafana"). immich/paperless
+      # self-provision and must NOT be listed.
+      #   databases = [ { name = "grafana"; } ];
+    };
   };
 
   networking.useDHCP = true;

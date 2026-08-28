@@ -13,5 +13,6 @@
         text = builtins.readFile ./syncthing-init-remove-default-folder;
         runtimeInputs = with pkgs; [ libxml2 curl ];
       };
+      packages.postgresql-backups-hooks = pkgs.callPackage ./postgresql-backups-hooks/package.nix { };
     };
 }
