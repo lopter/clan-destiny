@@ -102,6 +102,7 @@ in
         home.packages =
           with pkgs;
           [
+            anki
             aspell
             aspellDicts.en
             aspellDicts.fr
