@@ -1,6 +1,7 @@
 { config, lib, pkgs, self, ... }:
 let
   inherit (self.inputs.destiny-config.lib) popAddresses ports usergroups;
+  inherit (self.inputs.destiny-core.lib) zoneFromHostname;
   inherit (config.networking) hostName domain;
   inherit (pkgs.stdenv.hostPlatform) system;
   inherit (config.clan-destiny.typed-tags) addrsByInterface;
@@ -12,7 +13,7 @@ let
 
   cfg = config.clan-destiny.syncthing;
 
-  zone = self.lib.zoneFromHostname hostName;
+  zone = zoneFromHostname hostName;
   mkContainerHostnameForUser = name: lib.concatStringsSep "-" [
     "syncthing" name zone cfg.containerHostnameSuffix
   ];

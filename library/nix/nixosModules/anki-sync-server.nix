@@ -1,11 +1,12 @@
 { config, lib, pkgs, self, ... }:
 let
   inherit (self.inputs.destiny-config.lib) popAddresses ports usergroups;
+  inherit (self.inputs.destiny-core.lib) zoneFromHostname;
   inherit (config.networking) hostName;
 
   cfg = config.clan-destiny.anki-sync-server;
 
-  zone = self.lib.zoneFromHostname hostName;
+  zone = zoneFromHostname hostName;
   ankiPortByUser = ports.anki.users;
   baseDirForUser = name: "/stash/home/${name}/anki";
 in

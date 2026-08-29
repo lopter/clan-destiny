@@ -1,9 +1,10 @@
 { config, lib, self, ... }:
 let
   inherit (self.lib) diskById diskPart;
+  inherit (self.inputs.destiny-core.lib) idFromHostname;
   inherit (config.networking) hostName;
 
-  hostId = lib.lists.last (builtins.split "-" hostName);
+  hostId = idFromHostname hostName;
   mkZpool = self.lib.mkZpool config.networking.hostId;
 
   nvmeSSD = "/dev/disk/by-id/nvme-AirDisk_1TB_SSD_NF2015R000469P110N";

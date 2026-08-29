@@ -15,9 +15,10 @@
 }:
 let
   inherit (self.lib) diskById diskPart;
+  inherit (self.inputs.destiny-core.lib) idFromHostname;
   inherit (config.networking) hostName;
 
-  hostId = hostName;
+  hostId = idFromHostname hostName;
 
   nvmeSSD = diskById "nvme-APPLE_SSD_AP1024Z_0ba01e018304aa3c";
 

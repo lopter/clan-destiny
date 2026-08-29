@@ -1,9 +1,10 @@
 { config, lib, self, ... }:
 let
   inherit (self.lib) diskById diskPart;
+  inherit (self.inputs.destiny-core.lib) idFromHostname;
   inherit (config.networking) hostName;
 
-  hostId = lib.lists.last (builtins.split "-" hostName);
+  hostId = idFromHostname hostName;
   mkZpool = self.lib.mkZpool config.networking.hostId;
 
   nvmeSSD = diskById "nvme-Samsung_SSD_960_PRO_1TB_S3EVNX0J802801W";

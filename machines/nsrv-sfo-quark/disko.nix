@@ -1,9 +1,10 @@
 { config, lib, self, ... }:
 let
   inherit (self.lib) diskById diskPart;
+  inherit (self.inputs.destiny-core.lib) idFromHostname;
   inherit (config.networking) hostName;
 
-  hostId = lib.lists.last (builtins.split "-" hostName);
+  hostId = idFromHostname hostName;
   mkZpool = self.lib.mkZpool config.networking.hostId;
 
   sataSSD = diskById "ata-Samsung_SSD_870_EVO_4TB_S757NL0Y811574N";

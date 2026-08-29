@@ -1,7 +1,6 @@
 { lib, ... }:
 {
   flake.lib.mkSyncthingInitIgnoreService = (import ./mkSyncthingInitIgnoreService.nix) lib;
-  flake.lib.zoneFromHostname = import ./zoneFromHostname.nix;
   # Generate a locally-administered unicast MAC address deterministically
   # from a hostname. Uses the first 5 octets of a SHA-256 hash, prefixed
   # with 02: (locally-administered, unicast).
