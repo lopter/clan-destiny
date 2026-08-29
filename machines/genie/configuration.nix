@@ -13,7 +13,6 @@ in
     self.darwinModules.home-kal-darwin
     self.darwinModules.nix-settings
     self.darwinModules.nixpkgs
-    self.darwinModules.remote-builder
     self.darwinModules.syncthing-users-vars
     self.darwinModules.typed-tags
   ];
@@ -36,19 +35,6 @@ in
         (lib.filterAttrs (_: details: details.sshPubKey != null))
         (builtins.mapAttrs cleanAttrs)
       ];
-
-  clan-destiny.remote-builder-client = {
-    enable = true;
-    servers = {
-      trifle-nebula = {
-        sshHostname = knownHosts.trifle-nebula.endPoint;
-        # x86_64-linux native; aarch64-linux via binfmt (boot.binfmt.emulatedSystems).
-        systems = [ "x86_64-linux" "aarch64-linux" ];
-        supportedFeatures = [ "nixos-test" "benchmark" "big-parallel" "kvm" ];
-        maxJobs = 32;
-      };
-    };
-  };
 
   nixpkgs.hostPlatform = "aarch64-darwin";
 

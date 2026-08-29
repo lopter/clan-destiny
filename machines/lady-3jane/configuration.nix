@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   self,
   pkgs,
@@ -7,7 +6,6 @@
 }:
 let
   inherit (self.inputs) destiny-config nixos-hardware;
-  inherit (config.clan-destiny.typed-tags) knownHosts;
 
   enableSecureBoot = true;
 
@@ -30,17 +28,6 @@ in
   clan-destiny = {
     usergroups.createNormalUsers = familyUserNames;
     vault-client.enable = true;
-    remote-builder-client = {
-      enable = true;
-      servers = {
-        wks-sfo-wintermute = {
-          sshHostname = knownHosts.wks-sfo-wintermute.endPoint;
-          systems = [ "aarch64-linux" "x86_64-linux" ];
-          supportedFeatures = [ "nixos-test" "benchmark" "big-parallel" "kvm" ];
-          maxJobs = 32;
-        };
-      };
-    };
   };
 
   nix.settings.max-jobs = lib.mkForce 0; # remote builds only

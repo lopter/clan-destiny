@@ -89,6 +89,8 @@
         imports = [
           inputs.clan-core.flakeModules.default
 
+          ./clan.nix
+
           ./library/bash/flake-module.nix
 
           ./library/esphome/flake-module.nix
@@ -98,107 +100,6 @@
           ./library/nix/nixosModules/postgresql/tests/flake-module.nix
           ./library/nix/packages/fly-io-pop/flake-module.nix
         ];
-        # https://docs.clan.lol/getting-started/flake-parts/
-        clan = {
-          inherit self;
-
-          meta.name = "ClanDestiny";
-
-          # Make flake available in modules
-          specialArgs.self = {
-            inherit (self)
-              darwinModules
-              inputs
-              lib
-              nixosModules
-              packages
-              ;
-          };
-          inventory.instances = {
-            sshd = {
-              module = {
-                name = "sshd";
-                input = "clan-core";
-              };
-              roles.server.tags = [ "all" ];
-              roles.client.tags = [ "all" ];
-            };
-            user-root = {
-              module = {
-                name = "users";
-                input = "clan-core";
-              };
-              roles.default.tags = [ "all" ];
-              roles.default.settings = {
-                user = "root";
-                prompt = false;
-              };
-            };
-          };
-          inventory.machines.genie.machineClass = "darwin";
-          machines =
-            let
-              names = [
-                "trifle-nebula"
-                "lady-3jane"
-                "nsrv-sfo-ashpool"
-                "nsrv-sfo-jaguar"
-                "nsrv-sfo-quark"
-                "nsrv-cdg-jellicent"
-                "nsrv-cfr-scylla"
-                "rpi-cdg-hass"
-                "nsrv-cfr2-mulogo"
-                "straylight"
-                "wks-sfo-wintermute"
-              ];
-              mkMachine =
-                hostname:
-                let
-                  # We need to resolve those imports ahead of module evaluation,
-                  # because using the config (via `config.networking.hostName`)
-                  # while modules are being collected for evaluation will cause an
-                  # infinite recursion:
-                  hostConfigModules = builtins.filter builtins.pathExists [
-                    (./machines + "/${hostname}/configuration.nix")
-                    (./machines + "/${hostname}/disko.nix")
-                    (./machines + "/${hostname}/hardware-configuration.nix")
-                    ((builtins.toPath destiny-config) + "/machines/${hostname}/configuration.nix")
-                  ];
-                  privateConfigModules = lib.optionals (builtins.hasAttr "nixosModules" destiny-config) (
-                    builtins.attrValues destiny-config.nixosModules
-                  );
-                in
-                {
-                  imports =
-                    hostConfigModules
-                    ++ privateConfigModules
-                    ++ [
-                      self.nixosModules.shared
-                    ];
-                  networking.hostName = hostname;
-                };
-            in
-            lib.genAttrs names mkMachine
-            // {
-              genie = {
-                imports =
-                  let
-                    hostConfigModules = builtins.filter builtins.pathExists [
-                      ./machines/genie/configuration.nix
-                      ((builtins.toPath destiny-config) + "/machines/genie/configuration.nix")
-                    ];
-                    privateConfigModules =
-                      lib.optionals (builtins.hasAttr "darwinModules" destiny-config) (
-                        builtins.attrValues destiny-config.darwinModules
-                      );
-                  in
-                    hostConfigModules
-                    ++ privateConfigModules;
-                networking.hostName = "genie";
-              };
-            };
-        };
-
         # Generate custom installers for us outside of the clan logic,
         # this is useful for rescue, and disaster recovery operations:
         flake.nixosConfigurations = withSystem "x86_64-linux" (

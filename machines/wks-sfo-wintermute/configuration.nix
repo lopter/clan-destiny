@@ -26,13 +26,6 @@ in
   clan-destiny = {
     usergroups.createNormalUsers = familyUserNames;
     vault-client.enable = true;
-    remote-builder-server = {
-      enable = true;
-      clients = [
-        "lady-3jane"
-        "straylight"
-      ];
-    };
     gaming = {
       enable = true;
       users = [ "kal" ];

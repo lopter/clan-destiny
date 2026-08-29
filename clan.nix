@@ -1,0 +1,168 @@
+# The clan definition: machine list, service module registrations, and the
+# inventory (service instances and machine tags). Imported from flake.nix as
+# a flake-parts module.
+# https://docs.clan.lol/getting-started/flake-parts/
+{
+  self,
+  inputs,
+  lib,
+  ...
+}:
+let
+  inherit (inputs) destiny-config;
+in
+{
+  clan = {
+    inherit self;
+
+    meta.name = "ClanDestiny";
+
+    # Make flake available in modules
+    specialArgs.self = {
+      inherit (self)
+        darwinModules
+        inputs
+        lib
+        nixosModules
+        packages
+        ;
+    };
+
+    modules = {
+      remote-builder = ./library/nix/clanServices/remote-builder/default.nix;
+    };
+
+    inventory.machines.genie.machineClass = "darwin";
+
+    inventory.instances = {
+      sshd = {
+        module = {
+          name = "sshd";
+          input = "clan-core";
+        };
+        roles.server.tags = [ "all" ];
+        roles.client.tags = [ "all" ];
+      };
+
+      user-root = {
+        module = {
+          name = "users";
+          input = "clan-core";
+        };
+        roles.default.tags = [ "all" ];
+        roles.default.settings = {
+          user = "root";
+          prompt = false;
+        };
+      };
+
+      remote-builders-wintermute = {
+        module = {
+          name = "remote-builder";
+          input = "self";
+        };
+        roles.server.machines.wks-sfo-wintermute.settings = {
+          # aarch64-linux via binfmt (boot.binfmt.emulatedSystems).
+          systems = [
+            "x86_64-linux"
+            "aarch64-linux"
+          ];
+          supportedFeatures = [
+            "nixos-test"
+            "benchmark"
+            "big-parallel"
+            "kvm"
+          ];
+          maxJobs = 32;
+        };
+        roles.client.machines = {
+          lady-3jane = { };
+          straylight = { };
+        };
+      };
+
+      remote-builders-trifle-nebula = {
+        module = {
+          name = "remote-builder";
+          input = "self";
+        };
+        roles.server.machines.trifle-nebula.settings = {
+          # x86_64-linux native; aarch64-linux via binfmt
+          # (boot.binfmt.emulatedSystems).
+          systems = [
+            "x86_64-linux"
+            "aarch64-linux"
+          ];
+          supportedFeatures = [
+            "nixos-test"
+            "benchmark"
+            "big-parallel"
+            "kvm"
+          ];
+          maxJobs = 32;
+        };
+        roles.client.machines.genie = { };
+      };
+    };
+
+    machines =
+      let
+        names = [
+          "trifle-nebula"
+          "lady-3jane"
+          "nsrv-sfo-ashpool"
+          "nsrv-sfo-jaguar"
+          "nsrv-sfo-quark"
+          "nsrv-cdg-jellicent"
+          "nsrv-cfr-scylla"
+          "rpi-cdg-hass"
+          "nsrv-cfr2-mulogo"
+          "straylight"
+          "wks-sfo-wintermute"
+        ];
+        mkMachine =
+          hostname:
+          let
+            # We need to resolve those imports ahead of module evaluation,
+            # because using the config (via `config.networking.hostName`)
+            # while modules are being collected for evaluation will cause an
+            # infinite recursion:
+            hostConfigModules = builtins.filter builtins.pathExists [
+              (./machines + "/${hostname}/configuration.nix")
+              (./machines + "/${hostname}/disko.nix")
+              (./machines + "/${hostname}/hardware-configuration.nix")
+              ((builtins.toPath destiny-config) + "/machines/${hostname}/configuration.nix")
+            ];
+            privateConfigModules = lib.optionals (builtins.hasAttr "nixosModules" destiny-config) (
+              builtins.attrValues destiny-config.nixosModules
+            );
+          in
+          {
+            imports =
+              hostConfigModules
+              ++ privateConfigModules
+              ++ [
+                self.nixosModules.shared
+              ];
+            networking.hostName = hostname;
+          };
+      in
+      lib.genAttrs names mkMachine
+      // {
+        genie = {
+          imports =
+            let
+              hostConfigModules = builtins.filter builtins.pathExists [
+                ./machines/genie/configuration.nix
+                ((builtins.toPath destiny-config) + "/machines/genie/configuration.nix")
+              ];
+              privateConfigModules = lib.optionals (builtins.hasAttr "darwinModules" destiny-config) (
+                builtins.attrValues destiny-config.darwinModules
+              );
+            in
+            hostConfigModules ++ privateConfigModules;
+          networking.hostName = "genie";
+        };
+      };
+  };
+}

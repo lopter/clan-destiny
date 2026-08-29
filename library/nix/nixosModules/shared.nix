@@ -39,7 +39,6 @@ in
     self.nixosModules.postfix-relay
     self.nixosModules.postgresql
     self.nixosModules.print-server
-    self.nixosModules.remote-builder
     self.nixosModules.saned
     self.nixosModules.smartd
     self.nixosModules.ssh

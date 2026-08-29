@@ -21,12 +21,6 @@ in
   clan-destiny = {
     nix-sandbox-ld.enable = false;
     usergroups.createNormalUsers = [ "kal" ];
-    remote-builder-server = {
-      enable = true;
-      clients = [
-        "genie"
-      ];
-    };
   };
 
   environment.systemPackages = [

@@ -6,7 +6,6 @@
     home-kal-darwin = ./home-kal-darwin.nix;
     nix-settings = ./nix-settings.nix;
     nixpkgs = ./nixpkgs.nix;
-    remote-builder = ./remote-builder.nix;
     syncthing-users-vars = ./syncthing-users-vars.nix;
     typed-tags = ./typed-tags.nix;
   };
@@ -42,7 +41,6 @@
     postfix-relay = ./postfix-relay.nix;
     postgresql = ./postgresql;
     print-server = ./print-server.nix;
-    remote-builder = ./remote-builder.nix;
     saned = ./saned.nix;
     shared = ./shared.nix;
     smartd = ./smartd.nix;
