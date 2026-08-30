@@ -100,7 +100,7 @@ in
               '';
           in
           {
-            clan-destiny.etke-cc.enable = lib.mkDefault true;
+            clan-destiny.etke-cc.enable = true;
 
             clan-destiny.backups.jobsByName = mkInstanceJobs {
               inherit instanceName roles config;

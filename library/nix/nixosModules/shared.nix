@@ -70,6 +70,7 @@ in
       # If you change the hostname, you need to update this line to root@<new-hostname>
       # This only works however if you have avahi running on your admin machine else use IP
       networking.targetHost = "root@${hostDetails.endPoint}";
+      networking.forwardAgent = true;
       settings.state-version.enable = true;
     };
 

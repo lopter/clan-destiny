@@ -163,11 +163,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1787593239,
-        "narHash": "sha256-0GQf+RyIVb8cAsb9pPrcwBXxloI4M3VME85EgqEF6oQ=",
+        "lastModified": 1788119099,
+        "narHash": "sha256-INuHBAqiBcuXHxGO9Rgzbd1hra+W40sHs/p6ELBauC0=",
         "ref": "wip",
-        "rev": "0b6096eb533553e1e0ea587c5a5abcec7aecebe1",
-        "revCount": 273,
+        "rev": "55d34386889785306bd6f7b92464da2cdc704876",
+        "revCount": 278,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/louis/destiny-config"
       },
@@ -190,11 +190,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1787520873,
-        "narHash": "sha256-TUQuJehq6CCgJPiIB20N0iIe5qx8Smf+pQMHYnmA0QY=",
+        "lastModified": 1788048727,
+        "narHash": "sha256-sNuz1MKCAHDBr91mPt8qNeDneTv33wzUQjDZrFbIRjs=",
         "ref": "wip",
-        "rev": "7da87f70497e9031df053dbbdc897a7e570e3817",
-        "revCount": 262,
+        "rev": "833973c509f774a86f5bae182999fc9664b1ebfb",
+        "revCount": 265,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/destiny-core"
       },

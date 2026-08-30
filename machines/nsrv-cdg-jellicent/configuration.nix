@@ -13,10 +13,7 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
 
   clan-destiny = {
-    # etke-cc.enable comes from the etke-cc host role in the inventory.
     nginx.nixos-proxy-cache.enable = true;
-    # postgresql.enable comes from the postgres server role (the postgres
-    # inventory tag in clan.nix).
     postgresql = {
       storage.manage = "btrfs-subvolume";
       # Downstream: grafana's module does not create its DB/role, so it must be

@@ -29,8 +29,14 @@
 let
   cfg = config.clan-destiny.etke-cc;
   inherit (config.clan-destiny.typed-tags) interfacesByRole;
+  inherit (config.lib.clan-destiny) usergroups;
 
   vmName = "etke-cc";
+
+  # The VM runs as this dedicated unprivileged user (uid/gid allocated in
+  # destiny-config//library/nix/usergroups.nix) instead of root, so a guest or
+  # QEMU escape lands here rather than as root on the host.
+  qemuUser = "qemu-${vmName}";
   vlanEtkeCc = cfg.vlanId;
 
   vars = config.clan.core.vars.generators;
@@ -43,10 +49,10 @@ let
   # from `qmpSocket` so the VM and the backups hooks share one source of
   # truth for the socket path (the hooks dial cfg.qmpSocket directly).
   diskImage = cfg.diskImage;
-  diskDir = builtins.dirOf diskImage;
+  diskDir = dirOf diskImage;
   qmpSocket = cfg.qmpSocket;
-  runtimeDir = builtins.dirOf qmpSocket;
-  runtimeDirName = builtins.baseNameOf runtimeDir;
+  runtimeDir = dirOf qmpSocket;
+  runtimeDirName = baseNameOf runtimeDir;
 
   ubuntuImage = pkgs.fetchurl {
     url = "https://cloud-images.ubuntu.com/releases/noble/release-20260225/ubuntu-24.04-server-cloudimg-amd64.img";
@@ -74,6 +80,33 @@ let
       "${lib.makeBinPath [ pkgs.cdrkit ]}"
     ];
   } (builtins.readFile ./etke-cc/gen-seed-iso.py);
+
+  # Runs as root via a systemd '+' ExecStartPre, so it can grant the
+  # unprivileged VM user the two host resources it cannot obtain itself:
+  # - the macvtap character device, whose minor is the runtime ifindex of the
+  #   macvtap link (created root:root 0600) and so cannot be a static
+  #   DeviceAllow entry;
+  # - the base disk image, which a root-run restore (or init-${vmName}) leaves
+  #   owned by root; re-chowning it on every start makes it usable by QEMU
+  #   without an extra operator step.
+  preStartRoot = pkgs.writeShellApplication {
+    name = "qemu-${vmName}-prestart-root";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = # bash
+      ''
+        ifindex=$(cat /sys/class/net/${macvtapName}/ifindex)
+        tapdev=/dev/tap''${ifindex}
+        for _ in $(seq 1 100); do [ -e "$tapdev" ] && break; sleep 0.1; done
+        if [ ! -e "$tapdev" ]; then
+          echo "qemu-${vmName}: $tapdev never appeared for ${macvtapName}" >&2
+          exit 1
+        fi
+        chown ${qemuUser}:${qemuUser} "$tapdev"
+        if [ -e ${lib.escapeShellArg diskImage} ]; then
+          chown ${qemuUser}:${qemuUser} ${lib.escapeShellArg diskImage}
+        fi
+      '';
+  };
 in
 {
   options.clan-destiny.etke-cc = {
@@ -132,7 +165,10 @@ in
       ${sshdHostKeyVar} = {
         files = {
           publicKey.secret = false;
-          privateKey = { };
+          privateKey = {
+            owner = qemuUser;
+            group = qemuUser;
+          };
         };
         runtimeInputs = [ pkgs.openssh ];
         script = ''
@@ -142,6 +178,16 @@ in
         '';
       };
 
+    };
+
+    users = with usergroups.users.${qemuUser}; {
+      groups.${qemuUser} = { inherit gid; };
+      users.${qemuUser} = {
+        inherit uid;
+        group = qemuUser;
+        isSystemUser = true;
+        createHome = false;
+      };
     };
 
     systemd.network = {
@@ -204,8 +250,6 @@ in
         socat
       ];
 
-      preStart = "${genSeedIso}/bin/gen-seed-iso-${vmName}";
-
       preStop = ''
         socat -t 5 - UNIX-CONNECT:${lib.escapeShellArg qmpSocket} <<CMDS
         {"execute": "qmp_capabilities"}
@@ -226,6 +270,7 @@ in
 
         exec qemu-system-x86_64 \
           -name ${vmName} \
+          -sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny \
           -machine q35,accel=kvm \
           -cpu host \
           -smp "$NPROC" \
@@ -245,17 +290,59 @@ in
 
       serviceConfig = {
         Type = "exec";
+        User = qemuUser;
+        Group = qemuUser;
+        SupplementaryGroups = [ "kvm" ];
+
+        # Ordered ExecStartPre: root sets up the tap node and disk ownership
+        # ('+' runs it as root, exempt from User=/the sandbox), then the seed
+        # ISO is generated as the VM user (it reads the VM-owned private key).
+        ExecStartPre = [
+          "+${preStartRoot}/bin/qemu-${vmName}-prestart-root"
+          "${genSeedIso}/bin/gen-seed-iso-${vmName}"
+        ];
+
+        # The QMP socket is a guest-privileged control channel; keep the runtime
+        # dir private so no other unprivileged local user can reach it.
         RuntimeDirectory = runtimeDirName;
+        RuntimeDirectoryMode = "0700";
+
         KillMode = "none";
         TimeoutStopSec = 120;
         Restart = "on-failure";
         RestartSec = 10;
+
+        NoNewPrivileges = true;
+        CapabilityBoundingSet = "";
+        AmbientCapabilities = "";
+        RestrictSUIDSGID = true;
+        ProtectSystem = "strict";
+        ReadWritePaths = [ diskDir ];
+        ProtectHome = true;
+        PrivateTmp = true;
+        UMask = "0077";
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        ProtectClock = true;
+        ProtectHostname = true;
+        LockPersonality = true;
+        RestrictRealtime = true;
+        RestrictNamespaces = true;
+        ProtectProc = "invisible";
+        SystemCallArchitectures = "native";
+        SystemCallFilter = [ "@system-service" ];
+        SystemCallErrorNumber = "EPERM";
+        RestrictAddressFamilies = [ "AF_UNIX" ];
+        IPAddressDeny = "any";
+        RemoveIPC = true;
       };
     };
 
     # Disable Btrfs CoW on the VM disk directory to prevent fragmentation:
     systemd.tmpfiles.rules = [
-      "d ${diskDir} 0700 root root -"
+      "d ${diskDir} 0700 ${qemuUser} ${qemuUser} -"
       "h ${diskDir} - - - - +C"
     ];
 
@@ -275,11 +362,14 @@ in
         echo "Writing Ubuntu cloud image to ${diskImage}..."
         ${pkgs.qemu_kvm}/bin/qemu-img convert -O raw ${ubuntuImage} ${diskImage}
         ${pkgs.qemu_kvm}/bin/qemu-img resize -f raw ${diskImage} 200G
+        chown ${qemuUser}:${qemuUser} ${diskImage}
 
         echo "Done. The VM will start on next boot, or run:"
         echo "  systemctl start qemu-${vmName}"
       '')
 
+      # Run as root (e.g. `sudo console-${vmName}`): the runtime directory
+      # holding console.sock is now 0700 and owned by the VM user.
       (pkgs.writeShellApplication {
         name = "console-${vmName}";
         runtimeInputs = [ pkgs.socat ];
