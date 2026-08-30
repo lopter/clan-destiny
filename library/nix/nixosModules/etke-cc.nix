@@ -14,14 +14,12 @@
 # Run `init-etke-cc` on the host to create the disk image before first boot.
 #
 # This is a fleet-wide, enable-gated module (the gitolite/vault-snapshooter
-# house pattern): the host running the VM sets `clan-destiny.etke-cc.enable =
-# true`. The `diskImage` and `qmpSocket` paths are declared OUTSIDE the
-# enable gate, with defaults, so they resolve on every host -- the backups
-# module's etke-cc job (whose pre/post-dump hooks embed these paths) is
-# fleet-wide in jobsByName and is serialized into the JSON of every host that
-# participates in it, including the rsync server (ashpool), not just the VM
-# host. Sourcing them from an enable-only binding would break ashpool's eval
-# with "option used but not defined".
+# house pattern): the clan-destiny/etke-cc clan service's host role enables
+# it on the machine running the VM, declares the VM's backup job on both of
+# its ends, and builds the QMP snapshot hooks from `diskImage` and
+# `qmpSocket`. Those two paths are declared OUTSIDE the enable gate, with
+# fleet-wide defaults, so the job's `localPath` (derived from `diskImage`)
+# serializes identically on the host and on the rsync server (ashpool).
 {
   config,
   lib,
@@ -85,18 +83,19 @@ in
       default = "/stash/volumes/qemu-${vmName}/disk.raw";
       description = ''
         Path to the ${vmName} VM's raw disk image. Declared fleet-wide (with a
-        default) because the backups module's etke-cc job hooks embed it and
-        that job is serialized into every participating host's config JSON.
+        default) because the clan-destiny/etke-cc service derives the backup
+        job's localPath from it on both ends of the job, and only the VM host
+        enables this module.
       '';
     };
     qmpSocket = lib.mkOption {
       type = lib.types.path;
       default = "/run/qemu-${vmName}/qmp.sock";
       description = ''
-        Path to the ${vmName} VM's QMP control socket. The VM listens on it and
-        the backups snapshot hooks dial it; declared fleet-wide (with a
-        default) for the same reason as `diskImage`. Its parent directory names
-        the systemd RuntimeDirectory, so keep it under /run/<name>/.
+        Path to the ${vmName} VM's QMP control socket. The VM listens on it
+        and the backup snapshot hooks built by the clan-destiny/etke-cc
+        service's host role dial it. Its parent directory names the systemd
+        RuntimeDirectory, so keep it under /run/<name>/.
       '';
     };
     vlanId = lib.mkOption {

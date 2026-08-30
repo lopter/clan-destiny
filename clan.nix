@@ -29,10 +29,16 @@ in
     };
 
     modules = {
+      etke-cc = ./library/nix/clanServices/etke-cc/default.nix;
+      postgres = ./library/nix/clanServices/postgres/default.nix;
       remote-builder = ./library/nix/clanServices/remote-builder/default.nix;
     };
 
-    inventory.machines.genie.machineClass = "darwin";
+    inventory.machines = {
+      genie.machineClass = "darwin";
+      nsrv-cdg-jellicent.tags = [ "postgres" ];
+      nsrv-sfo-ashpool.tags = [ "postgres" ];
+    };
 
     inventory.instances = {
       sshd = {
@@ -102,6 +108,34 @@ in
           maxJobs = 32;
         };
         roles.client.machines.genie = { };
+      };
+
+      postgres = {
+        module = {
+          name = "postgres";
+          input = "self";
+        };
+        roles.server.tags = [ "postgres" ];
+        roles.backups-receiver.machines.nsrv-cfr-scylla.settings = {
+          endpoint = "nsrv-cfr-scylla.v6.clan-destiny.net";
+          baseDir = "/stash/goinfre/backups/by-zone";
+          pool = "zpool-goinfre";
+        };
+      };
+
+      etke-cc = {
+        module = {
+          name = "etke-cc";
+          input = "self";
+        };
+        roles.host.machines.nsrv-cdg-jellicent = { };
+        roles.backups-receiver.machines.nsrv-sfo-ashpool.settings = {
+          # The direct public-IPv6 name, which does not route over Tailscale;
+          # ssh verifies its host key via ssh_known_hosts (the v6 names are in
+          # knownHosts.nix).
+          endpoint = "nsrv-sfo-ashpool.v6.clan-destiny.net";
+          backupDir = "/stash/volumes/backups/qemu-etke-cc";
+        };
       };
     };
 

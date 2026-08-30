@@ -15,8 +15,9 @@ in
   clan-destiny = {
     etke-cc.enable = true;
     nginx.nixos-proxy-cache.enable = true;
+    # postgresql.enable comes from the postgres server role (the postgres
+    # inventory tag in clan.nix).
     postgresql = {
-      enable = true;
       storage.manage = "btrfs-subvolume";
       # Downstream: grafana's module does not create its DB/role, so it must be
       # provisioned here (peer auth; service user "grafana"). immich/paperless

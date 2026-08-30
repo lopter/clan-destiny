@@ -13,6 +13,7 @@ let
 
   # The SSH domain backup hosts live under. Promote to an option only if a
   # second domain ever appears (AR-1§5.1, AR-1§5.6).
+  # See also library/nix/backups.nix
   sshDomain = "kalessin.fr";
 
   vaultFqdn = self.inputs.destiny-config.lib.vault.fqdn;
@@ -369,7 +370,16 @@ in
                     )
                     acc
                 ) jobs (lib.attrNames bad);
-              jobsByName = warnZfsPull (cfg.jobsByName // jobsWithSecrets);
+              # Render only the jobs this host participates in: the tool only
+              # requires a job to be present on its two ends (sshd-agent looks
+              # the job up by name in the local config and pins its
+              # remotePath), and sender-only fields (localPath, hooks) need
+              # not resolve on any other host. The participation predicates
+              # and generators above stay computed over the full option so a
+              # pure server keeps its ssh block and CA trust.
+              isParticipant = details: isLocalJob details || details.remoteHost == fqdn;
+              renderedJobs = lib.filterAttrs (_jobName: isParticipant) cfg.jobsByName;
+              jobsByName = warnZfsPull (renderedJobs // jobsWithSecrets);
               resticDetails = lib.optionalAttrs hasB2Jobs {
                 restic.cacheDir = cfg.restic.cacheDir;
                 restic.b2.bucket = cfg.restic.b2.bucket;

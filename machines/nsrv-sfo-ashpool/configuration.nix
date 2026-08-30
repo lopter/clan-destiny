@@ -15,8 +15,9 @@ in
     certbot-vault.enable = true;
     nginx.nixos-proxy-cache.enable = true;
     # niks3 (downstream) self-provisions its own database; do not list it here.
+    # postgresql.enable comes from the postgres server role (the postgres
+    # inventory tag in clan.nix).
     postgresql = {
-      enable = true;
       storage = {
         manage = "zfs";
         zfsDataset = "ashpool-system/volumes/postgres";
