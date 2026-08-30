@@ -14,9 +14,11 @@
 # Per-machine values (dump directory, hook programs) come from each machine's
 # own `clan-destiny.postgresql.backups.*` options, whose defaults are
 # fleet-wide constants (same package, same path on every host).
+{ self }:
 { lib, ... }:
 let
-  backupsLib = import ../../backups.nix { inherit lib; };
+  backupsLib = self.lib.backups;
+  inherit (self.inputs.destiny-core.lib) idFromHostname zoneFromHostname;
   serviceName = "clan-destiny/postgres";
 
   # Evaluated in a participating machine's own NixOS eval; `config` is that
@@ -26,8 +28,6 @@ let
       instanceName,
       roles,
       config,
-      idFromHostname,
-      zoneFromHostname,
     }:
     let
       receiver = backupsLib.receiverOf serviceName instanceName roles;
@@ -72,12 +72,7 @@ in
       { instanceName, roles, ... }:
       {
         nixosModule =
-          {
-            config,
-            lib,
-            self,
-            ...
-          }:
+          { config, lib, ... }:
           {
             clan-destiny.postgresql.enable = lib.mkDefault true;
 
@@ -98,7 +93,6 @@ in
 
             clan-destiny.backups.jobsByName = mkInstanceJobs {
               inherit instanceName roles config;
-              inherit (self.inputs.destiny-core.lib) idFromHostname zoneFromHostname;
             };
           };
       };
@@ -137,14 +131,8 @@ in
       }:
       {
         nixosModule =
-          {
-            config,
-            lib,
-            self,
-            ...
-          }:
+          { config, lib, ... }:
           let
-            inherit (self.inputs.destiny-core.lib) idFromHostname zoneFromHostname;
             zones = lib.unique (map zoneFromHostname (lib.attrNames (roles.server.machines or { })));
             mkDataset =
               zone:
@@ -163,7 +151,6 @@ in
           {
             clan-destiny.backups.jobsByName = mkInstanceJobs {
               inherit instanceName roles config;
-              inherit idFromHostname zoneFromHostname;
             };
 
             clan-destiny.fsflip.zfs.datasets = lib.listToAttrs (map mkDataset zones);

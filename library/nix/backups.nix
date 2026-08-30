@@ -1,8 +1,8 @@
 # Helpers shared by the clan services that declare backup jobs through a
 # `backups-receiver` role (postgres, etke-cc). This is a plain library, not a
-# service: the in-tree services import it by relative path (they need it at
-# the service level, where no `self` is available), and it is also exposed as
-# `flake.lib.backups` for other consumers.
+# service; it is exposed as `flake.lib.backups`, which the services reach at
+# the service level because they receive `self` through `importApply` at
+# registration time.
 { lib }:
 let
   # The SSH domain backup hosts live under. Same status as the identical

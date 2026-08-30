@@ -21,8 +21,11 @@ in
     specialArgs = { inherit self; };
 
     modules = {
-      etke-cc = ../clanServices/etke-cc/default.nix;
-      postgres = ../clanServices/postgres/default.nix;
+      # The backup-emitting services take `self` up front (importApply) so the
+      # flake — notably `self.lib.backups` — is available at the service
+      # level, not just inside the deferred machine modules.
+      etke-cc = lib.modules.importApply ../clanServices/etke-cc/default.nix { inherit self; };
+      postgres = lib.modules.importApply ../clanServices/postgres/default.nix { inherit self; };
       remote-builder = ../clanServices/remote-builder/default.nix;
     };
 

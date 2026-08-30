@@ -9,9 +9,10 @@
 # fields are computed from the same static inputs on both ends —
 # `etke-cc.diskImage` defaults fleet-wide, so `localPath` serializes
 # identically too.
+{ self }:
 { lib, ... }:
 let
-  backupsLib = import ../../backups.nix { inherit lib; };
+  backupsLib = self.lib.backups;
   serviceName = "clan-destiny/etke-cc";
   jobName = "qemu_etke_cc";
 
@@ -80,7 +81,6 @@ in
             config,
             lib,
             pkgs,
-            self,
             ...
           }:
           let
