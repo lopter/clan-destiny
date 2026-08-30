@@ -89,7 +89,7 @@
         imports = [
           inputs.clan-core.flakeModules.default
 
-          ./clan.nix
+          ./library/nix/clan/flake-module.nix
 
           ./library/bash/flake-module.nix
 

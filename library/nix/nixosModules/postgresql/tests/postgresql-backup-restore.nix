@@ -60,7 +60,7 @@ pkgs.testers.runNixOSTest (
           clan-destiny.postgresql = {
             enable = true;
             storage.manage = "none";
-            backup.dumpDir = dumpDir;
+            backups.dumpDir = dumpDir;
             databases = [ { name = "app"; } ];
           };
           users.users.app = {

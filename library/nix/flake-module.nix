@@ -1,5 +1,8 @@
 { lib, ... }:
 {
+  # Helpers shared by the clan services that declare backup jobs through a
+  # `backups-receiver` role.
+  flake.lib.backups = import ./backups.nix { inherit lib; };
   flake.lib.mkSyncthingInitIgnoreService = (import ./mkSyncthingInitIgnoreService.nix) lib;
   # Generate a locally-administered unicast MAC address deterministically
   # from a hostname. Uses the first 5 octets of a SHA-256 hash, prefixed

@@ -12,11 +12,11 @@
 # Both roles compute the job set from the same static inputs, so the two ends
 # always agree on the fields sshd-agent authorizes and pins against.
 # Per-machine values (dump directory, hook programs) come from each machine's
-# own `clan-destiny.postgresql.backup.*` options, whose defaults are
+# own `clan-destiny.postgresql.backups.*` options, whose defaults are
 # fleet-wide constants (same package, same path on every host).
 { lib, ... }:
 let
-  backupsLib = import ../backups-lib.nix { inherit lib; };
+  backupsLib = import ../../backups.nix { inherit lib; };
   serviceName = "clan-destiny/postgres";
 
   # Evaluated in a participating machine's own NixOS eval; `config` is that
@@ -31,22 +31,22 @@ let
     }:
     let
       receiver = backupsLib.receiverOf serviceName instanceName roles;
-      pgBackupCfg = config.clan-destiny.postgresql.backup;
+      pgBackupsCfg = config.clan-destiny.postgresql.backups;
       mkJob =
         serverName:
         lib.nameValuePair "postgres_${idFromHostname serverName}_on_${idFromHostname receiver.name}" {
           type = "rsync";
           direction = "push";
           localHost = backupsLib.fqdnOf serverName;
-          localPath = backupsLib.rsyncDir pgBackupCfg.dumpDir;
+          localPath = backupsLib.rsyncDir pgBackupsCfg.dumpDir;
           remoteHost = receiver.fqdn;
           remoteEndpoint = receiver.settings.endpoint;
           remotePath = backupsLib.rsyncDir "${receiver.settings.baseDir}/${zoneFromHostname serverName}/postgres";
-          preDumpCommand = pgBackupCfg.dumpHook;
+          preDumpCommand = pgBackupsCfg.dumpHook;
           # Destructive (the restore hook replays a `pg_dumpall --clean`), so
           # it only ever runs on an explicit restore invocation, never on a
           # dump.
-          postRestoreCommand = pgBackupCfg.restoreHook;
+          postRestoreCommand = pgBackupsCfg.restoreHook;
         };
     in
     lib.listToAttrs (map mkJob (lib.attrNames (roles.server.machines or { })));
@@ -80,20 +80,18 @@ in
           }:
           {
             clan-destiny.postgresql.enable = lib.mkDefault true;
-            clan-destiny.postgresql.backup.enable = lib.mkDefault true;
 
-            # The role only sets defaults, so a machine module can still force
-            # them off; that would silently back up stale or empty dumps, so
-            # treat it as a configuration conflict instead.
+            # The role only sets a default, so a machine module can still
+            # force it off; that would silently back up stale or empty dumps,
+            # so treat it as a configuration conflict instead.
             assertions = [
               {
-                assertion = config.clan-destiny.postgresql.enable && config.clan-destiny.postgresql.backup.enable;
+                assertion = config.clan-destiny.postgresql.enable;
                 message = ''
                   clan-destiny/postgres: this machine holds the server role but
-                  clan-destiny.postgresql.enable or
-                  clan-destiny.postgresql.backup.enable was overridden to
-                  false; drop the override or remove the machine from the role
-                  (the postgres inventory tag).
+                  clan-destiny.postgresql.enable was overridden to false; drop
+                  the override or remove the machine from the role (the
+                  postgres inventory tag).
                 '';
               }
             ];

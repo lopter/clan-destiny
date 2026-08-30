@@ -18,20 +18,12 @@ in
     meta.name = "ClanDestiny";
 
     # Make flake available in modules
-    specialArgs.self = {
-      inherit (self)
-        darwinModules
-        inputs
-        lib
-        nixosModules
-        packages
-        ;
-    };
+    specialArgs = { inherit self; };
 
     modules = {
-      etke-cc = ./library/nix/clanServices/etke-cc/default.nix;
-      postgres = ./library/nix/clanServices/postgres/default.nix;
-      remote-builder = ./library/nix/clanServices/remote-builder/default.nix;
+      etke-cc = ../clanServices/etke-cc/default.nix;
+      postgres = ../clanServices/postgres/default.nix;
+      remote-builder = ../clanServices/remote-builder/default.nix;
     };
 
     inventory.machines = {
@@ -162,9 +154,9 @@ in
             # while modules are being collected for evaluation will cause an
             # infinite recursion:
             hostConfigModules = builtins.filter builtins.pathExists [
-              (./machines + "/${hostname}/configuration.nix")
-              (./machines + "/${hostname}/disko.nix")
-              (./machines + "/${hostname}/hardware-configuration.nix")
+              (../../../machines + "/${hostname}/configuration.nix")
+              (../../../machines + "/${hostname}/disko.nix")
+              (../../../machines + "/${hostname}/hardware-configuration.nix")
               ((builtins.toPath destiny-config) + "/machines/${hostname}/configuration.nix")
             ];
             privateConfigModules = lib.optionals (builtins.hasAttr "nixosModules" destiny-config) (
@@ -187,7 +179,7 @@ in
           imports =
             let
               hostConfigModules = builtins.filter builtins.pathExists [
-                ./machines/genie/configuration.nix
+                ../../../machines/genie/configuration.nix
                 ((builtins.toPath destiny-config) + "/machines/genie/configuration.nix")
               ];
               privateConfigModules = lib.optionals (builtins.hasAttr "darwinModules" destiny-config) (

@@ -11,7 +11,7 @@
 # identically too.
 { lib, ... }:
 let
-  backupsLib = import ../backups-lib.nix { inherit lib; };
+  backupsLib = import ../../backups.nix { inherit lib; };
   serviceName = "clan-destiny/etke-cc";
   jobName = "qemu_etke_cc";
 

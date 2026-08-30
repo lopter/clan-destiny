@@ -170,14 +170,7 @@ in
       description = "Extra postgresql.conf settings, merged into `services.postgresql.settings`.";
     };
 
-    backup = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = cfg.enable;
-        defaultText = lib.literalExpression "config.clan-destiny.postgresql.enable";
-        description = "Whether to create the dump directory and wire the pg_dumpall hook.";
-      };
-
+    backups = {
       dumpDir = lib.mkOption {
         type = lib.types.str;
         default = "/var/backups/postgresql";
@@ -199,7 +192,8 @@ in
           `localPath`). A path to the executable *file*, not the package dir, as
           the backups job's `preDumpCommand` requires. Exposed with a default
           (not set inside `config`) so it resolves fleet-wide even on hosts where
-          `enable = false` — the fleet-wide backup jobs reference it.
+          `enable = false` — the clan-destiny/postgres service embeds it in the
+          job on both of its ends, including the backups receiver.
         '';
       };
 
@@ -283,6 +277,7 @@ in
         # this runs after whichever branch provisions dataDirBase.
         systemd.tmpfiles.rules = [
           "d ${cfg.dataDir} 0700 postgres postgres - -"
+          "d ${cfg.backups.dumpDir} 0700 postgres postgres - -"
         ];
 
         # Order postgres after tmpfiles so the btrfs subvolume + nodatacow
@@ -311,7 +306,7 @@ in
       (lib.mkIf (cfg.storage.manage == "btrfs-subvolume") {
         systemd.tmpfiles.rules = [
           # parent dir must exist for the v/h rules below
-          "d ${builtins.dirOf cfg.dataDirBase} 0755 root root - -"
+          "d ${dirOf cfg.dataDirBase} 0755 root root - -"
           # create the btrfs subvolume owned by postgres...
           "v ${cfg.dataDirBase} 0700 postgres postgres - -"
           # ...and set nodatacow while it is still empty, so initdb's files
@@ -323,12 +318,6 @@ in
       (lib.mkIf (cfg.storage.manage == "none") {
         systemd.tmpfiles.rules = [
           "d ${cfg.dataDirBase} 0700 postgres postgres - -"
-        ];
-      })
-
-      (lib.mkIf cfg.backup.enable {
-        systemd.tmpfiles.rules = [
-          "d ${cfg.backup.dumpDir} 0700 postgres postgres - -"
         ];
       })
 
