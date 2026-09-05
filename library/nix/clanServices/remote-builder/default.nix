@@ -128,6 +128,48 @@ in
       A machine that offloads Nix builds to the server machines of the
       instance. Works for both NixOS and darwin machines.
     '';
+    interface =
+      { lib, ... }:
+      {
+        options = {
+          overrides = lib.mkOption {
+            description = ''
+              Per-server, client-local overrides of the capabilities a builder
+              advertises, keyed by server machine name. Each field left null
+              inherits the server's advertised value; a non-null field replaces
+              it in this client's `nix.buildMachines` entry only.
+
+              Use this when a client should treat a builder as less capable than
+              it declares. For example, a native `aarch64-linux` client would
+              rather build `aarch64-linux` locally than offload it to a builder
+              that only emulates it via binfmt, so it overrides that builder's
+              `systems` down to `[ "x86_64-linux" ]`.
+            '';
+            type = lib.types.attrsOf (
+              lib.types.submodule {
+                options = {
+                  systems = lib.mkOption {
+                    description = "Overrides the builder's advertised `systems`.";
+                    type = with lib.types; nullOr (listOf nonEmptyStr);
+                    default = null;
+                  };
+                  supportedFeatures = lib.mkOption {
+                    description = "Overrides the builder's advertised `supportedFeatures`.";
+                    type = with lib.types; nullOr (listOf nonEmptyStr);
+                    default = null;
+                  };
+                  maxJobs = lib.mkOption {
+                    description = "Overrides the builder's advertised `maxJobs`.";
+                    type = with lib.types; nullOr int;
+                    default = null;
+                  };
+                };
+              }
+            );
+            default = { };
+          };
+        };
+      };
     perInstance =
       { machine, roles, ... }:
       let
@@ -140,6 +182,7 @@ in
           }:
           let
             servers = roles.server.machines or { };
+            clientOverrides = roles.client.machines.${machine.name}.settings.overrides;
             generatorName = server: mkGeneratorName machine.name server;
             dialHostname =
               server: settings:
@@ -166,11 +209,25 @@ in
             ) servers;
 
             nix.distributedBuilds = true;
-            nix.buildMachines = lib.mapAttrsToList (server: serverCfg: {
-              inherit (serverCfg.settings) systems supportedFeatures maxJobs;
-              protocol = "ssh-ng";
-              hostName = sshHostAlias server;
-            }) servers;
+            nix.buildMachines = lib.flip lib.mapAttrsToList servers (
+              server: serverCfg:
+              let
+                override = clientOverrides.${server} or { };
+                # A null override field inherits the server's advertised value.
+                resolve = field:
+                  if (override.${field} or null) != null then
+                    override.${field}
+                  else
+                    serverCfg.settings.${field};
+              in
+              {
+                systems = resolve "systems";
+                supportedFeatures = resolve "supportedFeatures";
+                maxJobs = resolve "maxJobs";
+                protocol = "ssh-ng";
+                hostName = sshHostAlias server;
+              }
+            );
 
             programs.ssh.extraConfig = builtins.concatStringsSep "\n" (
               lib.mapAttrsToList mkMatchBlock servers

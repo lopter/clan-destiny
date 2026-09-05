@@ -78,7 +78,7 @@ in
         };
         roles.client.machines = {
           lady-3jane = { };
-          straylight = { };
+          straylight.settings.overrides.wks-sfo-wintermute.systems = [ "x86_64-linux" ];
         };
       };
 
