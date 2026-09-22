@@ -54,6 +54,7 @@ in
     nixpkgs.unfreePredicates = [
       "castlabs-electron"
       "claude-code"
+      "claude-desktop"
       "discord"
       "telegram-desktop"
       "vault"

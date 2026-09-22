@@ -10,6 +10,7 @@ let
     catppuccin
     clan-core
     destiny-core
+    llm-agents
     nixos-t2-iso
     nixpkgs-mindforger
     plasma-manager
@@ -131,13 +132,40 @@ in
           clan-cli
         ])
         ++ (with destiny-core.packages.${system}; [
+          # claude-desktop-sandbox execs claude-sandbox by store path, so the
+          # SHARED_CLAUDE_TMP it needs has to be set on the outer script.
+          # claude-desktop itself is found on PATH through ~/.nix-profile,
+          # and its desktop entry (also the x-scheme-handler/claude sign-in
+          # callback) is rewritten to go through the sandbox.
           (pkgs.symlinkJoin {
             name = "claude-sandbox-wrapped";
-            paths = [ claude-sandbox ];
-            nativeBuildInputs = [ pkgs.makeWrapper ];
+            paths = [
+              claude-sandbox
+              claude-desktop-sandbox
+              llm-agents.packages.${system}.claude-desktop
+            ];
+            nativeBuildInputs = [
+              pkgs.makeWrapper
+              pkgs.lndir
+            ];
             postBuild = ''
-              wrapProgram $out/bin/claude-sandbox \
-                  --set SHARED_CLAUDE_TMP ${claudeTmpDir}
+              for exe in claude-sandbox claude-desktop-sandbox; do
+                wrapProgram $out/bin/$exe \
+                    --set SHARED_CLAUDE_TMP ${claudeTmpDir}
+              done
+
+              # claude-desktop ships `share` as a symlink, which lndir keeps
+              # as is, so turn it into a real tree before replacing the entry.
+              if [ -L $out/share ]; then
+                target=$(readlink -f $out/share)
+                rm $out/share
+                mkdir $out/share
+                lndir -silent $target $out/share
+              fi
+              entry=share/applications/claude-desktop.desktop
+              rm $out/$entry
+              sed 's|^Exec=claude-desktop |Exec=claude-desktop-sandbox |' \
+                  ${llm-agents.packages.${system}.claude-desktop}/$entry > $out/$entry
             '';
           })
         ])
