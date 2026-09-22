@@ -57,6 +57,7 @@ in
       "discord"
       "telegram-desktop"
       "vault"
+      "widevine-cdm"
     ];
     syncthing.createUserAccounts = [ user ];
   };

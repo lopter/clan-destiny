@@ -17,6 +17,39 @@ let
   inherit (pkgs.stdenv.hostPlatform) system;
 
   user = "kal";
+
+  # Mozilla only ships Widevine for x86_64, so Firefox's GMP downloader has
+  # nothing to fetch on aarch64. nixpkgs' widevine-cdm packages the ChromeOS
+  # (LaCrOS) arm64 CDM the way AsahiLinux/widevine-installer does (see
+  # pkgs/by-name/wi/widevine-cdm/aarch64-linux.nix). Firefox loads a GMP from
+  # each directory listed in MOZ_GMP_PATH, provided the directory is named
+  # after the value of media.gmp-widevinecdm.version.
+  widevineFirefox = pkgs.runCommand "widevine-firefox-${pkgs.widevine-cdm.version}" { } ''
+    cdm=${pkgs.widevine-cdm}/share/google/chrome/WidevineCdm
+    mkdir -p $out/gmp-widevinecdm/system-installed
+    ln -s $cdm/manifest.json $out/gmp-widevinecdm/system-installed/
+    ln -s $cdm/_platform_specific/linux_arm64/libwidevinecdm.so $out/gmp-widevinecdm/system-installed/
+  '';
+
+  # Same prefs as widevine-installer's conf/gmpwidevine.js. They go through
+  # the wrapper's mozilla.cfg so every profile gets them, and `pref` (rather
+  # than `lockPref`) keeps them changeable from about:config.
+  widevinePrefs = ''
+    pref("media.gmp-widevinecdm.version", "system-installed");
+    pref("media.gmp-widevinecdm.visible", true);
+    pref("media.gmp-widevinecdm.enabled", true);
+    pref("media.gmp-widevinecdm.autoupdate", false);
+    pref("media.eme.enabled", true);
+    pref("media.eme.encrypted-media-encryption-scheme.enabled", true);
+  '';
+
+  firefoxWithWidevine =
+    (pkgs.firefox.override { extraPrefs = widevinePrefs; }).overrideAttrs (prev: {
+      buildCommand = prev.buildCommand + ''
+        wrapProgram "$out/bin/firefox" \
+          --set MOZ_GMP_PATH "${widevineFirefox}/gmp-widevinecdm/system-installed"
+      '';
+    });
 in
 {
   imports = [
@@ -115,6 +148,8 @@ in
       # TODO: migrate to the XDG default by moving ~/.mozilla/firefox to
       # $XDG_CONFIG_HOME/mozilla/firefox on each host, then drop this line.
       programs.firefox.configPath = ".mozilla/firefox";
+      # On x86_64 Firefox fetches Widevine from Mozilla by itself.
+      programs.firefox.package = lib.mkIf pkgs.stdenv.hostPlatform.isAarch64 firefoxWithWidevine;
 
       programs.konsole = {
         enable = true;
