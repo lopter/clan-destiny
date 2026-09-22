@@ -37,7 +37,10 @@ in
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "yes";
     };
-    programs.ssh.extraConfig =
+    # Guarded on `config ? clan` so this module still evaluates on the
+    # hand-built rescue/installer images, which are assembled outside the clan
+    # and therefore have no `config.clan.core.vars`.
+    programs.ssh.extraConfig = lib.optionalString (config ? clan) (
     let
       hostKey = config.clan.core.vars.generators.openssh.files."ssh.id_ed25519".path;
     in
@@ -46,7 +49,7 @@ in
             User gitolite
             IdentityFile ${hostKey}
             IdentitiesOnly yes
-      '';
+      '');
     networking.firewall.allowedUDPPortRanges = [ cfg.moshPortsRange ];
     programs.mosh.enable = true;
   };
