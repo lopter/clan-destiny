@@ -87,6 +87,12 @@ in
             proxy_buffering on;
             proxy_cache ${cacheName};
             proxy_cache_valid  200 302  60d;
+            # Only let one request populate a cache entry; the others wait
+            # for it.  Keep the timeouts below Nix's stalled-download-timeout
+            # (300s by default) so a waiting client never gives up first.
+            proxy_cache_lock on;
+            proxy_cache_lock_timeout 240s;
+            proxy_cache_lock_age 240s;
             proxy_set_header Host "cache.nixos.org";
             proxy_ssl_name                cache.nixos.org;
             proxy_ssl_server_name         on;
