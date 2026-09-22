@@ -1141,7 +1141,48 @@ in
           '';
           initLua = ''
             vim.o.foldlevelstart = 99 -- start with all folds opened
-            vim.opt.titlestring = [[%{fnamemodify(getcwd(), ":t")}/%f %h%m%r%w]]
+
+            -- Title the window after the git checkout. Our worktrees live in a
+            -- <repo>/<worktree> layout (e.g. clan-destiny/wip), where the
+            -- checkout directory is named after its branch; there we want both
+            -- the repo (the checkout's parent) and the worktree, whereas a
+            -- plain repo (e.g. projs/destiny-config) should show just its own
+            -- name. `vim.fs.root` walks up from the cwd to the directory
+            -- holding `.git`; outside any git repo we fall back to the cwd name.
+            --
+            -- We treat the checkout as a worktree when any of these hold:
+            --   * `.git` is a *file* (a linked worktree points at its gitdir);
+            --   * `.git/worktrees/` is non-empty (the repo has linked
+            --     worktrees, so even a detached main checkout like clan-core
+            --     /main belongs to the layout);
+            --   * the checked-out branch matches the directory name (the
+            --     convention's single-worktree case, indistinguishable on disk
+            --     from a plain repo but for that naming).
+            function _G.titledir()
+              local cwd = vim.fn.getcwd()
+              local root = vim.fs.root(cwd, ".git")
+              if not root then
+                return vim.fn.fnamemodify(cwd, ":t")
+              end
+              local name = vim.fn.fnamemodify(root, ":t")
+              local dotgit = root .. "/.git"
+              local inWorktree = vim.fn.filereadable(dotgit) == 1
+              if not inWorktree then
+                local worktrees = dotgit .. "/worktrees"
+                inWorktree = vim.fn.isdirectory(worktrees) == 1
+                  and not vim.tbl_isempty(vim.fn.readdir(worktrees))
+              end
+              if not inWorktree and vim.fn.filereadable(dotgit .. "/HEAD") == 1 then
+                local head = vim.fn.readfile(dotgit .. "/HEAD")
+                local branch = head[1] and head[1]:match("^ref: refs/heads/(.*)$")
+                inWorktree = branch == name
+              end
+              if inWorktree then
+                return vim.fn.fnamemodify(root, ":h:t") .. "/" .. name
+              end
+              return name
+            end
+            vim.opt.titlestring = [[%{v:lua.titledir()}/%f %h%m%r%w]]
             vim.opt.updatetime = 300
 
             if vim.g.neovide then
