@@ -64,6 +64,9 @@
     nixos-t2-iso.inputs.nixpkgs.follows = "nixpkgs";
     nixos-t2-iso.inputs.nixos-hardware.follows = "nixos-hardware";
 
+    nixos-vscode-server.url = "github:nix-community/nixos-vscode-server";
+    nixos-vscode-server.inputs.flake-parts.follows = "flake-parts";
+
     plasma-manager = {
       url = "github:nix-community/plasma-manager";
       inputs.nixpkgs.follows = "nixpkgs";
