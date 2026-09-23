@@ -15,6 +15,7 @@
   hardware.bluetooth.enable = true; # pull bluedevil & bluez-qt
   networking.networkmanager.enable = true; # pull plasma-pm
   programs.partition-manager.enable = true;
+  programs.kclock.enable = true;
   services.pipewire.pulse.enable = true; # pull plasma-pa
   services.flatpak.enable = true;
   services.hardware.bolt.enable = true;
