@@ -25,6 +25,7 @@ in
   nixpkgs.hostPlatform = lib.mkForce "aarch64-linux";
 
   hardware.asahi.enable = true;
+  hardware.asahi.avd.vaapi-support = true;
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = false;
