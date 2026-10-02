@@ -54,6 +54,7 @@
 
     nixpkgs-mindforger.url = "git+https://github.com/lopter/nixpkgs?ref=lo-mindforger&shallow=1";
 
+    nixpkgs-multiverse.url = "github:fzakaria/nixpkgs-multiverse";
 
     nixos-apple-silicon.url = "github:nix-community/nixos-apple-silicon";
     nixos-apple-silicon.inputs.nixpkgs.follows = "nixpkgs";

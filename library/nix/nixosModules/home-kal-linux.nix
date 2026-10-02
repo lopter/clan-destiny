@@ -19,6 +19,8 @@ let
 
   user = "kal";
 
+  stablePackages = config.clan-destiny.nixpkgs.stable.packages;
+
   # Mozilla only ships Widevine for x86_64, so Firefox's GMP downloader has
   # nothing to fetch on aarch64. nixpkgs' widevine-cdm packages the ChromeOS
   # (LaCrOS) arm64 CDM the way AsahiLinux/widevine-installer does (see
@@ -102,7 +104,7 @@ in
           imagemagick
           inkscape
           kdePackages.krdc
-          libreoffice-qt
+          (stablePackages.libreoffice-qt or libreoffice-qt)
           mercurial
           mindforger
           moonlight-qt
@@ -114,7 +116,7 @@ in
           signal-desktop
           slurp
           ungoogled-chromium
-          unoconv
+          (stablePackages.unoconv or unoconv)
           unzip
           (vault.overrideAttrs (_prev: {
             doCheck = false;
