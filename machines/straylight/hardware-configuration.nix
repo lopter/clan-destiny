@@ -5,6 +5,13 @@ let
   MiB = n: n * 1024 * 1024;
   GiB = n: MiB (n * 1024);
 
+  # The ARC target can never go below arcMin. It must stay comfortably above
+  # the metadata pinned by cached znodes and dnodes (~230 MiB measured under
+  # normal desktop load), otherwise arc_evict decides on every pass that
+  # pinned metadata exceeds 3/4 of its metadata target and dispatches
+  # arc_prune for each mounted dataset, which spins at 100% CPU for nothing.
+  # 2 GiB was validated live: 55 arc_prune dispatches/s dropped to 0.
+  arcMin = GiB 2;
   arcMax = GiB 3;
   arcSysFree = MiB 768;
 
@@ -23,6 +30,7 @@ in
   boot.loader.efi.canTouchEfiVariables = false;
 
   boot.extraModprobeConfig = ''
+    options zfs zfs_arc_min=${toString arcMin}
     options zfs zfs_arc_max=${toString arcMax}
     options zfs zfs_arc_sys_free=${toString arcSysFree}
   '';
