@@ -21,10 +21,12 @@ in
     settings = {
       allowed-users = [ "root" ];
       experimental-features = [
+        "auto-allocate-uids"
         "nix-command"
         "flakes"
         "pipe-operators"
       ];
+      auto-allocate-uids = true;
     } // lib.optionalAttrs (!isDarwin) {
       max-jobs = "auto";
       auto-optimise-store = true;

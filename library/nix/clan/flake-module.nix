@@ -69,10 +69,11 @@ in
             "aarch64-linux"
           ];
           supportedFeatures = [
-            "nixos-test"
             "benchmark"
             "big-parallel"
             "kvm"
+            "nixos-test"
+            "uid-range"
           ];
           maxJobs = 32;
         };
