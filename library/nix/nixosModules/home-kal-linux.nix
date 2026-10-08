@@ -110,6 +110,7 @@ in
           moonlight-qt
           ncmpcpp
           okteta
+          openbao
           (pass.override { waylandSupport = true; })
           picard
           piper
@@ -118,9 +119,6 @@ in
           ungoogled-chromium
           (stablePackages.unoconv or unoconv)
           unzip
-          (vault.overrideAttrs (_prev: {
-            doCheck = false;
-          }))
           wl-clipboard
           zeal
           zotero
