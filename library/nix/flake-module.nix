@@ -4,12 +4,14 @@
   # `backups-receiver` role.
   flake.lib.backups = import ./backups.nix { inherit lib; };
   flake.lib.mkSyncthingInitIgnoreService = (import ./mkSyncthingInitIgnoreService.nix) lib;
-  # Generate a locally-administered unicast MAC address deterministically
-  # from a hostname. Uses the first 5 octets of a SHA-256 hash, prefixed
-  # with 02: (locally-administered, unicast).
-  flake.lib.mkLocalVirtualMac = hostname:
+  # Generate a locally-administered unicast MAC address deterministically from
+  # a hostname and the name of the host interface the virtual interface is
+  # attached to. Uses the first 5 octets of a SHA-256 hash, prefixed with 02:
+  # (locally-administered, unicast).
+  flake.lib.mkLocalVirtualMac =
+    { hostname, ifname }:
     let
-      hash = builtins.hashString "sha256" hostname;
+      hash = builtins.hashString "sha256" "${hostname}/${ifname}";
       octets = map (i: builtins.substring (i * 2) 2 hash) [ 0 1 2 3 4 ];
     in
       "02:" + lib.concatStringsSep ":" octets;

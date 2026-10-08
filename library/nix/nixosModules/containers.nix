@@ -48,7 +48,10 @@ in
             # rather than a .link file, because .link files are processed by
             # udev which does not run inside systemd-nspawn containers.
             linkConfig = {
-              MACAddress = mkLocalVirtualMac config.networking.hostName;
+              MACAddress = mkLocalVirtualMac {
+                inherit ifname;
+                hostname = config.networking.hostName;
+              };
             };
             networkConfig = {
               DHCP = "yes";
