@@ -65,6 +65,14 @@ in
       {
         enable = true;
         networks = builtins.listToAttrs (map mkNetwork cfg.macvlans);
+        # A single unplugged NIC on the host leaves one `mv-*` link stuck in
+        # `no-carrier` forever. Since `RequiredForOnline=` defaults to yes,
+        # that is enough to hang `systemd-networkd-wait-online` past the
+        # container's `TimeoutStartSec` and put `container@<name>.service` in a
+        # restart loop.
+        #
+        # clan-core actually sets this for us already on the host side.
+        wait-online.enable = false;
       };
   };
 }
