@@ -57,6 +57,10 @@ in
 
   hardware.fancontrol.enable = true;
 
+  # 4 x Samsung M391A2K43DB1-CWE ECC UDIMMs, one per channel; amd64_edac
+  # reports SECDED on all eight ranks.
+  clan-destiny.services.rasdaemon.enable = true;
+
   # Force a 1600p60 mode on the spare, unplugged DP-1 connector so KWin exposes a
   # second headless screen for Sunshine to capture, while HDMI-A-1 (the PiKVM,
   # capped at 1920x1200) keeps console/BIOS access. The timing is `cvt 2560 1600
