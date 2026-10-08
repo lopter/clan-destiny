@@ -1,5 +1,4 @@
 {
-  config,
   self,
   ...
 }:
@@ -10,11 +9,6 @@
   ];
 
   clan-destiny = {
-    # Workaround any breakage of libreoffice on aarch64-linux:
-    nixpkgs.stable.packages = with config.clan-destiny.nixpkgs.stable.pkgs; {
-      libreoffice-qt = libreoffice-qt-fresh;
-      unoconv = unoconv;
-    };
     usergroups.createNormalUsers = [ "kal" ];
     vault-client.enable = true;
   };

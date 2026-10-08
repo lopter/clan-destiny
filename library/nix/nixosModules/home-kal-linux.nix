@@ -16,10 +16,9 @@ let
     plasma-manager
     ;
   inherit (pkgs.stdenv.hostPlatform) system;
+  inherit (config.lib.clan-destiny.nixpkgs) multiverse;
 
   user = "kal";
-
-  stablePackages = config.clan-destiny.nixpkgs.stable.packages;
 
   # Mozilla only ships Widevine for x86_64, so Firefox's GMP downloader has
   # nothing to fetch on aarch64. nixpkgs' widevine-cdm packages the ChromeOS
@@ -78,10 +77,6 @@ in
       pkgs,
       ...
     }:
-    let
-      claudeTmpDir = "/tmp/${user}/claude";
-      claudeDesktop = llm-agents.packages.${system}.claude-desktop;
-    in
     {
       nixpkgs.overlays =
       let
@@ -105,7 +100,6 @@ in
           imagemagick
           inkscape
           kdePackages.krdc
-          (stablePackages.libreoffice-qt or libreoffice-qt)
           mercurial
           mindforger
           moonlight-qt
@@ -118,21 +112,26 @@ in
           signal-desktop
           slurp
           ungoogled-chromium
-          (stablePackages.unoconv or unoconv)
           unzip
           wl-clipboard
           zeal
-          zotero
         ]
         ++ lib.optionals (!pkgs.stdenv.hostPlatform.isAarch64) [
           tidal-hifi
-        ] ++ (with plasma-manager.packages.${system}; [
-          rc2nix
-        ])
-        ++ (with clan-core.packages.${system}; [
-          clan-cli
-        ])
-        ++ (with destiny-core.packages.${system}; [
+        ]
+        ++ [
+          clan-core.packages.${system}.clan-cli
+
+          # Those break easily on unstable so let's just pull whatever was last
+          # successfully cached by Hydra thanks to nixpkgs-multiverse:
+          multiverse.fast.latest.libreoffice-qt
+          multiverse.fast.latest.unoconv
+          multiverse.fast.latest.zotero
+
+          plasma-manager.packages.${system}.rc2nix
+
+          (pkgs.callPackage "${nixos-t2-iso}/nix/pkgs/firmware-script.nix" { })
+
           # claude-desktop-sandbox execs claude-sandbox by store path, so the
           # SHARED_CLAUDE_TMP it needs has to be set on the outer script.
           #
@@ -144,9 +143,9 @@ in
           (pkgs.symlinkJoin {
             name = "claude-sandbox-wrapped";
             paths = [
-              claude-sandbox
-              claude-desktop-sandbox
-              claudeDesktop
+              destiny-core.packages.${system}.claude-sandbox
+              destiny-core.packages.${system}.claude-desktop-sandbox
+              llm-agents.packages.${system}.claude-desktop
             ];
             nativeBuildInputs = [
               pkgs.makeWrapper
@@ -154,15 +153,15 @@ in
             ];
             postBuild = ''
               wrapProgram $out/bin/claude-sandbox \
-                  --set SHARED_CLAUDE_TMP ${claudeTmpDir}
+                  --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP}
 
               # claude-sandbox looks its payload up on PATH inside the
               # sandbox (bwrap inherits the environment and binds /nix
               # read-only), so claude-desktop only has to be on this
               # wrapper's PATH rather than installed in the profile.
               wrapProgram $out/bin/claude-desktop-sandbox \
-                  --set SHARED_CLAUDE_TMP ${claudeTmpDir} \
-                  --prefix PATH : ${claudeDesktop}/bin
+                  --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP} \
+                  --prefix PATH : ${llm-agents.packages.${system}.claude-desktop}/bin
               rm $out/bin/claude-desktop
 
               # claude-desktop ships `share` as a symlink, which lndir keeps
@@ -182,9 +181,6 @@ in
               done
             '';
           })
-        ])
-        ++ [
-          (pkgs.callPackage "${nixos-t2-iso}/nix/pkgs/firmware-script.nix" { })
         ];
 
       # TODO: migrate to the XDG default by moving ~/.mozilla/firefox to
