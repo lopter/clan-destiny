@@ -25,8 +25,11 @@ in
         "nix-command"
         "flakes"
         "pipe-operators"
-      ];
+      ] ++ lib.optional (!isDarwin) "cgroups"; # required for uid-range
       auto-allocate-uids = true;
+      system-features = [
+        "uid-range" # see auto-allocate-uids
+      ];
     } // lib.optionalAttrs (!isDarwin) {
       max-jobs = "auto";
       auto-optimise-store = true;
