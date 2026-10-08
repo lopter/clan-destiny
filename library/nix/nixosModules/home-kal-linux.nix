@@ -80,6 +80,7 @@ in
     }:
     let
       claudeTmpDir = "/tmp/${user}/claude";
+      claudeDesktop = llm-agents.packages.${system}.claude-desktop;
     in
     {
       nixpkgs.overlays =
@@ -134,38 +135,51 @@ in
         ++ (with destiny-core.packages.${system}; [
           # claude-desktop-sandbox execs claude-sandbox by store path, so the
           # SHARED_CLAUDE_TMP it needs has to be set on the outer script.
-          # claude-desktop itself is found on PATH through ~/.nix-profile,
-          # and its desktop entry (also the x-scheme-handler/claude sign-in
-          # callback) is rewritten to go through the sandbox.
+          #
+          # claude-desktop is kept out of $out/bin so that the profile offers
+          # no unsandboxed entry point: it is reachable only through
+          # claude-desktop-sandbox, and its desktop entry (also the
+          # x-scheme-handler/claude sign-in callback) is rewritten to go
+          # through the sandbox too.
           (pkgs.symlinkJoin {
             name = "claude-sandbox-wrapped";
             paths = [
               claude-sandbox
               claude-desktop-sandbox
-              llm-agents.packages.${system}.claude-desktop
+              claudeDesktop
             ];
             nativeBuildInputs = [
               pkgs.makeWrapper
               pkgs.lndir
             ];
             postBuild = ''
-              for exe in claude-sandbox claude-desktop-sandbox; do
-                wrapProgram $out/bin/$exe \
-                    --set SHARED_CLAUDE_TMP ${claudeTmpDir}
-              done
+              wrapProgram $out/bin/claude-sandbox \
+                  --set SHARED_CLAUDE_TMP ${claudeTmpDir}
+
+              # claude-sandbox looks its payload up on PATH inside the
+              # sandbox (bwrap inherits the environment and binds /nix
+              # read-only), so claude-desktop only has to be on this
+              # wrapper's PATH rather than installed in the profile.
+              wrapProgram $out/bin/claude-desktop-sandbox \
+                  --set SHARED_CLAUDE_TMP ${claudeTmpDir} \
+                  --prefix PATH : ${claudeDesktop}/bin
+              rm $out/bin/claude-desktop
 
               # claude-desktop ships `share` as a symlink, which lndir keeps
-              # as is, so turn it into a real tree before replacing the entry.
+              # as is, so turn it into a real tree before replacing entries.
               if [ -L $out/share ]; then
                 target=$(readlink -f $out/share)
                 rm $out/share
                 mkdir $out/share
                 lndir -silent $target $out/share
               fi
-              entry=share/applications/claude-desktop.desktop
-              rm $out/$entry
-              sed 's|^Exec=claude-desktop |Exec=claude-desktop-sandbox |' \
-                  ${llm-agents.packages.${system}.claude-desktop}/$entry > $out/$entry
+
+              for entry in $out/share/applications/*.desktop; do
+                src=$(readlink -f "$entry")
+                rm "$entry"
+                sed 's|^Exec=claude-desktop |Exec=claude-desktop-sandbox |' \
+                    "$src" > "$entry"
+              done
             '';
           })
         ])
