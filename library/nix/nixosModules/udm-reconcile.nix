@@ -34,8 +34,27 @@ in
     };
     onCalendar = lib.mkOption {
       type = lib.types.nonEmptyStr;
-      default = "hourly";
-      description = "systemd OnCalendar for the reconcile timer.";
+      default = "*:0/3";
+      description = ''
+        systemd OnCalendar for the reconcile timer. UniFi deletes rules we
+        install here when it rewrites its policy routing on a WAN change, so
+        this interval is the upper bound on how long one stays missing, and
+        the default is tight for that reason rather than for freshness. A
+        steady-state run changes nothing, so a short period costs a login
+        and a couple of seconds of CPU, not a traffic blip.
+      '';
+    };
+    randomizedDelaySec = lib.mkOption {
+      type = lib.types.nonEmptyStr;
+      default = "20";
+      description = ''
+        systemd RandomizedDelaySec for the reconcile timer. Keep it well
+        below the onCalendar interval: a jitter at or above the period
+        smears runs into each other instead of spreading load, and it adds
+        directly to how long a deleted rule stays missing. Each machine
+        reconciles its own gateway, so there is no shared resource here to
+        spread load against.
+      '';
     };
     routingPolicyRules = lib.mkOption {
       default = [ ];
@@ -140,7 +159,7 @@ in
       timerConfig = {
         OnCalendar = cfg.onCalendar;
         Persistent = true;
-        RandomizedDelaySec = "300";
+        RandomizedDelaySec = cfg.randomizedDelaySec;
       };
     };
   };
