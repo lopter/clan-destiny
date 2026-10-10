@@ -527,8 +527,6 @@ in
       };
 
       programs.zsh.initContent = lib.mkAfter ''
-        PROMPT=$'%m:%j:%{\e[0;32m%}%~%{\e[0m%}%(?.%#.%{\e[1;34m%}%#%{\e[0m%}) '
-
         playing() {
           mpc \
               -h "''${1:-"localhost"}" \

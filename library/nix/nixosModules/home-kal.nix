@@ -1258,6 +1258,8 @@ in
             ls = "ls -NFh --group-directories-first --color=auto";
           };
           initContent = ''
+            PROMPT=$'%m:%j:%{\e[0;32m%}%~%{\e[0m%}%(?.%#.%{\e[1;34m%}%#%{\e[0m%}) '
+
             setopt EXTENDED_GLOB
 
             ulimit -c unlimited
