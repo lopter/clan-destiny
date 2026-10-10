@@ -38,13 +38,14 @@ in
 
   nixpkgs.hostPlatform = "aarch64-darwin";
 
-  # The nix-darwin linux-builder runs a NixOS VM via QEMU with accel=hvf.
-  # QEMU >= 11.0 aborts in hvf_arch_init_vcpu (g_assert at sysreg.c.inc:149,
-  # HV_SYS_REG_SMCR_EL1 != the expected SME2 encoding) on any host running
-  # macOS >= 15.2, because nixpkgs builds QEMU against the macOS 14.4 SDK,
-  # which carries Apple's pre-26 (invalid) hv_sys_reg_t enum values. This host is
-  # on macOS 26, so the builder crash-loops under launchd KeepAlive. We rely on
-  # trifle-nebula (x86_64-linux native, aarch64-linux via binfmt) instead.
+  # aarch64-linux is built here, in the nix-darwin linux-builder VM.
+  # x86_64-linux comes from wks-sfo-wintermute: there is no reason to pay for
+  # binfmt emulation of a system a remote builder runs natively.
+  nix.linux-builder = {
+    enable = true;
+    systems = [ "aarch64-linux" ];
+    maxJobs = 4;
+  };
 
   system.configurationRevision = self.rev or self.dirtyRev or null;
   system.stateVersion = 6;
