@@ -42,7 +42,7 @@ in
   # QEMU >= 11.0 aborts in hvf_arch_init_vcpu (g_assert at sysreg.c.inc:149,
   # HV_SYS_REG_SMCR_EL1 != the expected SME2 encoding) on any host running
   # macOS >= 15.2, because nixpkgs builds QEMU against the macOS 14.4 SDK,
-  # which carries Apple's pre-26 (invalid) hv_sys_reg_t enum values. genie is
+  # which carries Apple's pre-26 (invalid) hv_sys_reg_t enum values. This host is
   # on macOS 26, so the builder crash-loops under launchd KeepAlive. We rely on
   # trifle-nebula (x86_64-linux native, aarch64-linux via binfmt) instead.
 

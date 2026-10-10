@@ -30,7 +30,7 @@ in
     };
 
     inventory.machines = {
-      genie.machineClass = "darwin";
+      straylight-darwin.machineClass = "darwin";
       nsrv-cdg-jellicent.tags = [ "postgres" ];
       nsrv-sfo-ashpool.tags = [ "postgres" ];
     };
@@ -103,7 +103,7 @@ in
           ];
           maxJobs = 32;
         };
-        roles.client.machines.genie = { };
+        roles.client.machines.straylight-darwin = { };
       };
 
       postgres = {
@@ -179,19 +179,19 @@ in
       in
       lib.genAttrs names mkMachine
       // {
-        genie = {
+        straylight-darwin = {
           imports =
             let
               hostConfigModules = builtins.filter builtins.pathExists [
-                ../../../machines/genie/configuration.nix
-                ((builtins.toPath destiny-config) + "/machines/genie/configuration.nix")
+                ../../../machines/straylight-darwin/configuration.nix
+                ((builtins.toPath destiny-config) + "/machines/straylight-darwin/configuration.nix")
               ];
               privateConfigModules = lib.optionals (builtins.hasAttr "darwinModules" destiny-config) (
                 builtins.attrValues destiny-config.darwinModules
               );
             in
             hostConfigModules ++ privateConfigModules;
-          networking.hostName = "genie";
+          networking.hostName = "straylight-darwin";
         };
       };
   };
