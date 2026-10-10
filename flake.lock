@@ -191,11 +191,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1791322037,
-        "narHash": "sha256-ApkLhcOoTnqia53u1Hp1PVHs5bT1/X8AQWRHxSQYNdI=",
+        "lastModified": 1791846166,
+        "narHash": "sha256-enFzcF/UTLwi8VSt+FSMziaPYA4Ml3Truuog9HDXj60=",
         "ref": "wip",
-        "rev": "6d32e7fe183b2913b613f9cb0f5020f8ed5ecf41",
-        "revCount": 272,
+        "rev": "f116d41ea2860e26aae9d5c39b8ceb4ac6d14ab0",
+        "revCount": 276,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/destiny-core"
       },
@@ -667,7 +667,11 @@
         ],
         "nixpkgs-mindforger": "nixpkgs-mindforger",
         "nixpkgs-multiverse": "nixpkgs-multiverse",
-        "plasma-manager": "plasma-manager"
+        "plasma-manager": "plasma-manager",
+        "treefmt-nix": [
+          "destiny-core",
+          "treefmt-nix"
+        ]
       }
     },
     "rust-manifest": {

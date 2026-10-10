@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 {
   description = "No Man's Lab";
 
@@ -74,6 +78,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+
+    treefmt-nix.follows = "destiny-core/treefmt-nix";
   };
 
   outputs =
@@ -93,6 +99,9 @@
         ];
         imports = [
           inputs.clan-core.flakeModules.default
+
+          inputs.destiny-core.flakeModules.reuse-software
+          inputs.destiny-core.flakeModules.treefmt-base
 
           ./library/nix/clan/flake-module.nix
 

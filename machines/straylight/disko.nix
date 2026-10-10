@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Actually not using disko:
 #
 # > DANGER: Damage to the GPT partition table, first partition

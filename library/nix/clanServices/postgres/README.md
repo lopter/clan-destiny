@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+
+SPDX-License-Identifier: GPL-3.0-only
+-->
+
 # clan-destiny/postgres
 
 PostgreSQL servers with central dump-based backups.

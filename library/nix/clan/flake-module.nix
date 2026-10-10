@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # The clan definition: machine list, service module registrations, and the
 # inventory (service instances and machine tags). Imported from flake.nix as
 # a flake-parts module.

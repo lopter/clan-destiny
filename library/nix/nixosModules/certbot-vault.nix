@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Configure certbot with Gandi or OVH, and fwiw do domain ownership verification,
 # to issue certificates, and store them in Vault (or OpenBao).
 #

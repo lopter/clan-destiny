@@ -1,0 +1,67 @@
+version = 1
+SPDX-PackageName = "clan-destiny"
+SPDX-PackageSupplier = "Louis Opter <louis@opter.org>"
+SPDX-PackageDownloadLocation = "https://github.com/lopter/clan-destiny"
+
+# Everything here is a file that cannot carry a comment, or that nobody
+# authored. Everything else in the repository carries its own header.
+
+# --- Generated secret material ----------------------------------------------
+#
+# These are directory globs and must stay that way. An enumeration would mean
+# that the next `clan vars generate` wrote files the linter had never heard of,
+# and `checks.reuse` would fail until someone came back and extended the list —
+# which is the check becoming an obstacle to ordinary work instead of a guard.
+#
+# The payloads are encrypted key material: generated, no original expression,
+# and nothing to claim. They also cannot be annotated — most have no filename
+# extension, and prepending a comment to an encrypted payload corrupts it.
+
+[[annotations]]
+path = [
+  "vars/**",
+  "sops/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+
+# `library/nix/packages/fly-io-pop/secrets.yaml` is sops-encrypted too, despite
+# living outside the two trees above, and is here for exactly the same reason: a
+# comment prepended to it would corrupt it.
+
+[[annotations]]
+path = "library/nix/packages/fly-io-pop/secrets.yaml"
+precedence = "closest"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+
+# --- Generated or uncopyrightable configuration -----------------------------
+
+[[annotations]]
+path = [
+  ".envrc",
+  "config/fly.toml",
+  "config/louis-pubkey.gpg",
+  "flake.lock",
+  "inventory.json",
+  "library/esphome/.envrc",
+  "library/esphome/.gitignore",
+  "library/nix/packages/fly-io-pop/.envrc",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+
+# --- Own code that cannot carry a header ------------------------------------
+#
+# Shell fragments with no filename extension, which `reuse annotate` refuses.
+
+[[annotations]]
+path = [
+  "library/bash/syncthing-init-ignore-service",
+  "library/bash/syncthing-init-remove-default-folder",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2024-2026 Louis Opter <louis@opter.org>"
+SPDX-License-Identifier = "GPL-3.0-only"

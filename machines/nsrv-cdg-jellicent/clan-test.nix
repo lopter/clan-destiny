@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Provision a NixOS VM via QEMU to host a machine from a *separate* test clan.
 #
 # Unlike the etke-cc VM (Ubuntu + cloud-init), this VM runs NixOS and is meant

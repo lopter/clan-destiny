@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Set some common Nginx options and integrates with the certbot-vault-gandi
 # module by adding a vault-agent sidecar to pull TLS certificates from Vault.
 { config, lib, pkgs, ... }:

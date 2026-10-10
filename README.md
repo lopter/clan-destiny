@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+
+SPDX-License-Identifier: GPL-3.0-only
+-->
+
 # No man's lab
 
 This [Nix flake] holds [NixOS] and [Clan] configurations for my "homelab": self-hosted services for me and the friendmily.

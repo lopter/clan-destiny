@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Test major-version upgrade (17 -> 18) on a ZFS node, driving the
 # module-shipped `upgrade-pg-cluster` script so the migration runbook can be
 # CI-validated. ZFS node so `--clone` (block cloning) is exercised as in

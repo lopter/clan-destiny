@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Distributed remote-builder service: role `server` accepts Nix builds from
 # every machine holding role `client` in the same instance. The builder's
 # capabilities (systems, features, parallelism) are declared once, on the

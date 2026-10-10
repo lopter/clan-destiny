@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Helpers shared by the clan services that declare backup jobs through a
 # `backups-receiver` role (postgres, etke-cc). This is a plain library, not a
 # service; it is exposed as `flake.lib.backups`, which the services reach at

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # PostgreSQL fleet topology: every role `server` machine runs a PostgreSQL
 # cluster with dump-based backups enabled, and the single `backups-receiver`
 # machine receives every server's dumps into per-zone directories backed by

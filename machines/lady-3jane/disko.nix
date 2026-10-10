@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 { lib, ... }:
 let
   nvmeSSD = "/dev/disk/by-id/nvme-WDC_PC_SN720_SDAQNTW-512G-1001_1850B7800641";

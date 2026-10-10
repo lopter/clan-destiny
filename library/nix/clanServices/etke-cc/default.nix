@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # The etke.cc QEMU VM and its backup: the single `host` role machine runs the
 # VM (`clan-destiny.etke-cc`) and pushes its disk-image directory to the
 # single `backups-receiver` machine.

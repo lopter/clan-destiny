@@ -1,5 +1,10 @@
 #!/usr/bin/env nix-shell
 #!nix-shell -i bash -p bash zfs gptfdisk util-linux coreutils gawk gnugrep
+
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # shellcheck shell=bash
 #
 # create-games-zpool.sh — ONE-OFF, run as root ON wks-sfo-wintermute.

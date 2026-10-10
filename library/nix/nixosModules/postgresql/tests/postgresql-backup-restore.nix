@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-2026 Louis Opter <louis@opter.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Cluster + provisioning + full backup/restore round-trip through the real
 # cert-authenticated clan-destiny-backups transport, reusing the destiny-core
 # SSH-CA harness. siteA runs the cluster and owns the job; siteB is the
