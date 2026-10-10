@@ -79,31 +79,11 @@ in
         };
         roles.client.machines = {
           lady-3jane = { };
+          # Both straylight hosts build aarch64-linux themselves, so neither
+          # needs wintermute's binfmt emulation of it:
           straylight.settings.overrides.wks-sfo-wintermute.systems = [ "x86_64-linux" ];
+          straylight-darwin.settings.overrides.wks-sfo-wintermute.systems = [ "x86_64-linux" ];
         };
-      };
-
-      remote-builders-trifle-nebula = {
-        module = {
-          name = "remote-builder";
-          input = "self";
-        };
-        roles.server.machines.trifle-nebula.settings = {
-          # x86_64-linux native; aarch64-linux via binfmt
-          # (boot.binfmt.emulatedSystems).
-          systems = [
-            "x86_64-linux"
-            "aarch64-linux"
-          ];
-          supportedFeatures = [
-            "nixos-test"
-            "benchmark"
-            "big-parallel"
-            "kvm"
-          ];
-          maxJobs = 32;
-        };
-        roles.client.machines.straylight-darwin = { };
       };
 
       postgres = {
@@ -138,7 +118,6 @@ in
     machines =
       let
         names = [
-          "trifle-nebula"
           "lady-3jane"
           "nsrv-sfo-ashpool"
           "nsrv-sfo-jaguar"
