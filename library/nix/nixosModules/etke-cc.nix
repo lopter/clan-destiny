@@ -18,12 +18,12 @@
 # Run `init-etke-cc` on the host to create the disk image before first boot.
 #
 # This is a fleet-wide, enable-gated module (the gitolite/vault-snapshooter
-# house pattern): the clan-destiny/etke-cc clan service's host role enables
-# it on the machine running the VM, declares the VM's backup job on both of
-# its ends, and builds the QMP snapshot hooks from `diskImage` and
-# `qmpSocket`. Those two paths are declared OUTSIDE the enable gate, with
-# fleet-wide defaults, so the job's `localPath` (derived from `diskImage`)
-# serializes identically on the host and on the rsync server (ashpool).
+# house pattern): the clan-destiny/etke-cc clan service's host role enables it
+# on the machine running the VM and builds the QMP snapshot hooks from
+# `diskImage` and `qmpSocket`. The backup job's own row comes from
+# `flake.lib.backups.jobsByName`, which reads
+# `roles.host.settings.diskImage`; the host role assigns that setting to
+# `diskImage` below, so the row and this module agree by construction.
 {
   config,
   lib,
@@ -119,10 +119,13 @@ in
       type = lib.types.path;
       default = "/stash/volumes/qemu-${vmName}/disk.raw";
       description = ''
-        Path to the ${vmName} VM's raw disk image. Declared fleet-wide (with a
-        default) because the clan-destiny/etke-cc service derives the backup
-        job's localPath from it on both ends of the job, and only the VM host
-        enables this module.
+        Path to the ${vmName} VM's raw disk image. The clan-destiny/etke-cc
+        service's host role assigns it from
+        `roles.host.settings.diskImage`, which is also what
+        `flake.lib.backups.jobsByName` reads to build the backup job's
+        `localPath`, so set the inventory setting rather than this option to
+        move the image. Declared outside the enable gate (with a default) so it
+        resolves on a host that does not run the VM.
       '';
     };
     qmpSocket = lib.mkOption {

@@ -61,9 +61,7 @@ in
       description = ''
         The PostgreSQL server package. Pinned explicitly rather than left to the
         `system.stateVersion`-derived default (which only selects 18 at
-        `stateVersion >= 26.11`). Every postgres host in the fleet must use the
-        same package, or the serialized backup `dumpHook` path would differ
-        across hosts and break fleet-wide job identity.
+        `stateVersion >= 26.11`).
       '';
     };
 
@@ -182,6 +180,14 @@ in
           Where the pre-dump hook writes `pg_dumpall` output and what the rsync
           job ships. Kept off the cluster volume by default so a large dump
           cannot exhaust the database's own free space.
+
+          The type, the default and this description are kept for standalone
+          use (a machine that enables `clan-destiny.postgresql` with no clan
+          service, as the NixOS VM test does). Under the
+          clan-destiny/postgres service the `server` role assigns this option
+          from `roles.server.settings.dumpDir`, which is also what
+          `flake.lib.backups.jobsByName` reads to build the job's `localPath`,
+          so move the directory through the inventory setting and not here.
         '';
       };
 
@@ -195,9 +201,11 @@ in
           `pg_dumpall` as the postgres superuser over the unix socket into
           `localPath`). A path to the executable *file*, not the package dir, as
           the backups job's `preDumpCommand` requires. Exposed with a default
-          (not set inside `config`) so it resolves fleet-wide even on hosts where
-          `enable = false` — the clan-destiny/postgres service embeds it in the
-          job on both of its ends, including the backups receiver.
+          (not set inside `config`) so it resolves even on a host where
+          `enable = false`; the clan-destiny/postgres service reads it in the
+          `server` role only, never on the backups receiver, because a store
+          path in a job row would drag the PostgreSQL package into the closure
+          of every machine that holds the row.
         '';
       };
 

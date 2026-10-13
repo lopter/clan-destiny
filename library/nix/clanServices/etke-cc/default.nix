@@ -3,60 +3,23 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 # The etke.cc QEMU VM and its backup: the single `host` role machine runs the
-# VM (`clan-destiny.etke-cc`) and pushes its disk-image directory to the
-# single `backups-receiver` machine.
+# VM (`clan-destiny.etke-cc`) and pushes its disk-image directory to the single
+# `backups-receiver` machine.
 #
-# The host role emits the job with the QMP snapshot hooks built in its own
-# machine eval (they are store paths and reference the host's
-# `clan-destiny.etke-cc` options); the receiver emits the same job without
-# hooks, which is sound because sshd-agent never reads hook fields. All other
-# fields are computed from the same static inputs on both ends —
-# `etke-cc.diskImage` defaults fleet-wide, so `localPath` serializes
-# identically too.
+# The service does NOT build the backups job row. `flake.lib.backups.jobsByName`
+# builds it once from this instance's resolved roles, and every machine in the
+# fleet lists it. This service adds the four fields that a row cannot hold,
+# because they are store paths that only resolve on the machine that runs the
+# job: the QMP snapshot hooks. The `host` role adds them in its own machine's
+# evaluation.
 { self }:
-{ lib, ... }:
+{ ... }:
 let
   backupsLib = self.lib.backups;
   serviceName = "clan-destiny/etke-cc";
+  # The single job of this service. `flake.lib.backups` builds the row under
+  # the same name.
   jobName = "qemu_etke_cc";
-
-  # Evaluated in a participating machine's own NixOS eval; `config` is that
-  # machine's config. `hooks` is only passed by the host role.
-  mkInstanceJobs =
-    {
-      instanceName,
-      roles,
-      config,
-      hooks ? { },
-    }:
-    let
-      receiver = backupsLib.receiverOf serviceName instanceName roles;
-      hostNames = lib.attrNames (roles.host.machines or { });
-      hostName =
-        if hostNames == [ ] then
-          throw (
-            "${serviceName} instance '${instanceName}': no host role machine; "
-            + "add roles.host.machines.<name> to run the VM."
-          )
-        else
-          lib.head hostNames;
-    in
-    {
-      ${jobName} = {
-        type = "rsync";
-        direction = "push";
-        localHost = backupsLib.fqdnOf hostName;
-        # The directory holding the VM's raw disk image. Deliberately NO
-        # trailing slash: the tool preserves the configured slashes, so rsync
-        # mirrors the directory itself (not its contents) into `backupDir`,
-        # which is the pre-existing layout on the receiver.
-        localPath = dirOf config.clan-destiny.etke-cc.diskImage;
-        remoteHost = receiver.fqdn;
-        remoteEndpoint = receiver.settings.endpoint;
-        remotePath = backupsLib.rsyncDir receiver.settings.backupDir;
-      }
-      // hooks;
-    };
 in
 {
   _class = "clan.service";
@@ -77,8 +40,27 @@ in
       (vlanId, macAddress, rootAuthorizedKeys) still come from the machine's
       own configuration.
     '';
+    interface =
+      { lib, ... }:
+      {
+        options.diskImage = lib.mkOption {
+          description = ''
+            Path to the VM's raw disk image. It is a role setting, not a machine
+            option, because the job row that carries its parent directory as
+            `localPath` is part of the table on every host: a machine option
+            only holds the correct value on the machine that runs the VM. The
+            role module assigns it to `clan-destiny.etke-cc.diskImage`, so there
+            is one source of truth. To give the VM a different image path, set
+            `roles.host.machines.<name>.settings.diskImage` in the inventory,
+            never the machine's own configuration.
+          '';
+          type = lib.types.nonEmptyStr;
+          default = "/stash/volumes/qemu-etke-cc/disk.raw";
+        };
+      };
+
     perInstance =
-      { instanceName, roles, ... }:
+      { instanceName, settings, ... }:
       {
         nixosModule =
           {
@@ -90,10 +72,10 @@ in
           let
             cfg = config.clan-destiny.etke-cc;
             qemuHooks = self.inputs.destiny-core.packages.${pkgs.stdenv.hostPlatform.system}.qemu-backup-hooks;
-            # qemu-backup-hooks is generic; the etke.cc specifics come from
-            # this host's `clan-destiny.etke-cc` options. One wrapper per hook
-            # slot since hook fields take a bare program path; the group-level
-            # flags precede the subcommand.
+            # qemu-backup-hooks is generic; the etke.cc specifics come from this
+            # host's `clan-destiny.etke-cc` options. One wrapper per hook slot
+            # since hook fields take a bare program path; the group-level flags
+            # precede the subcommand.
             qemuHook =
               subcommand:
               pkgs.writeShellScript "etke-cc-${subcommand}" ''
@@ -105,15 +87,31 @@ in
           in
           {
             clan-destiny.etke-cc.enable = true;
+            clan-destiny.etke-cc.diskImage = settings.diskImage;
 
-            clan-destiny.backups.jobsByName = mkInstanceJobs {
-              inherit instanceName roles config;
-              hooks = {
-                preDumpCommand = qemuHook "pre-dump";
-                postDumpCommand = qemuHook "post-dump";
-                preRestoreCommand = qemuHook "pre-restore";
-                postRestoreCommand = qemuHook "post-restore";
-              };
+            # The hooks below attach to a row that `flake.lib.backups` must have
+            # built. If the two names disagree, the hooks would create a row
+            # with no `type`, and the module system would report a missing
+            # option instead of the real cause.
+            assertions = [
+              {
+                assertion = config.clan-destiny.backups.jobsByName ? ${jobName};
+                message = ''
+                  clan-destiny/etke-cc: job '${jobName}' is not in the
+                  fleet-wide job table; flake.lib.backups.jobsByName must build
+                  a row for instance '${instanceName}' under this name.
+                '';
+              }
+            ];
+
+            # Sender-only fields. They are store paths, so only this machine may
+            # define them: a row is rendered on every host, and a host must not
+            # depend on the packages of a workload it does not run.
+            clan-destiny.backups.jobsByName.${jobName} = {
+              preDumpCommand = qemuHook "pre-dump";
+              postDumpCommand = qemuHook "post-dump";
+              preRestoreCommand = qemuHook "pre-restore";
+              postRestoreCommand = qemuHook "post-restore";
             };
           };
       };
@@ -135,16 +133,9 @@ in
         };
       };
 
-    perInstance =
-      { instanceName, roles, ... }:
-      {
-        nixosModule =
-          { config, ... }:
-          {
-            clan-destiny.backups.jobsByName = mkInstanceJobs {
-              inherit instanceName roles config;
-            };
-          };
-      };
+    # The receiver adds no job fields. It holds the inbound row because every
+    # host holds every row, and `sshd-agent` reads only the fields that
+    # `flake.lib.backups` already built, never a hook field.
+    perInstance = { ... }: { };
   };
 }

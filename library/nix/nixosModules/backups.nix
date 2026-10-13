@@ -10,15 +10,22 @@
   ...
 }:
 let
-  inherit (config.networking) hostName;
+  # The DNS domain the fleet's machine names live under (AR-1§5.1, AR-1§5.6).
+  # This module reads it from `networking.domain`, which nixosModules/shared.nix
+  # sets from `destiny-config.lib.domain`, its one definition. A
+  # machine that overrides `networking.domain` by itself would match no job and
+  # report nothing, so the fqdn assertion below compares this value against the
+  # job table.
+  inherit (config.networking) domain hostName;
   inherit (config.lib.clan-destiny) ports;
   inherit (pkgs.stdenv.hostPlatform) system;
   destiny-core' = self.inputs.destiny-core.packages.${system};
 
-  # The SSH domain backup hosts live under. Promote to an option only if a
-  # second domain ever appears (AR-1§5.1, AR-1§5.6).
-  # See also library/nix/backups.nix
-  sshDomain = "kalessin.fr";
+  # The machine-name part of an fqdn, by its first label. It deliberately does
+  # NOT strip `.${domain}`: the assertions below must detect a job end whose
+  # domain differs from this host's, and a suffix strip against the local domain
+  # leaves such an end unchanged, so it would match nothing and assert nothing.
+  hostnameOf = fqdn: lib.head (lib.splitString "." fqdn);
 
   vaultFqdn = self.inputs.destiny-config.lib.vault.fqdn;
 in
@@ -29,8 +36,26 @@ in
     {
       jobsByName = mkOption {
         description = ''
-          The list of backup jobs, the name of each backup job is used to look up
-          public and private keys used with rsync jobs.
+          The fleet-wide table of backup jobs. The name of each backup job is
+          used to look up public and private keys used with rsync jobs.
+
+          Every NixOS machine in the clan holds every job. The table has three
+          contributors, which merge here:
+
+          - `flake.lib.backups.jobsByName` (set below) builds the
+            inventory-derived rows once, at the flake level;
+          - a destiny-config NixOS module, imported on every machine, adds
+            the static rows;
+          - the clan service role that RUNS a job adds that job's hook fields,
+            in its own machine's evaluation only.
+
+          A machine module may define a row directly; the NixOS VM tests do.
+
+          Hook fields are the only fields a contributor may define per-machine.
+          A hook is a store path, so a row that carried one on every host would
+          make every host's `/etc/clan-destiny-backups.json` depend on the
+          packages of workloads it does not run. The hooks-locality assertion
+          below enforces this.
         '';
         default = { };
         type = attrsOf (submodule {
@@ -85,7 +110,7 @@ in
                 Optional SSH connection host for an rsync or zfs job; when null,
                 ssh dials `remoteHost`. Used to reach a peer over a direct route
                 (e.g. a `v6.clan-destiny.net` name) while `remoteHost` stays the
-                `.kalessin.fr` authz identity.
+                `.${domain}` authz identity.
               '';
               type = nullOr str;
               default = null;
@@ -273,11 +298,54 @@ in
       caVars = config.clan.core.vars.generators.clan-destiny-backups-ca;
       vaultCommonVars = config.clan.core.vars.generators.clan-destiny-vault-common;
 
-      fqdn = with config.networking; "${hostName}.${domain}";
+      fqdn = "${hostName}.${domain}";
+
+      # The job table is fleet-wide; every GATE below is local. A behaviour
+      # that belongs to a job (the dump timer and service, the per-job secret
+      # generators, the restic block) keys off `localJobsByName` or off a
+      # participation predicate, NEVER off the size or content of the rendered
+      # table. `localJobsByName` on a host that runs no job is empty, so that
+      # host gets no timer and no prompt.
       isLocalJob = details: details.localHost == fqdn;
       localJobsByName = lib.filterAttrs (_jobName: isLocalJob) cfg.jobsByName;
       isB2Job = details: details.type == "restic-b2";
       hasB2Jobs = builtins.any isB2Job (builtins.attrValues localJobsByName);
+
+      # The three fleet-wide invariants of the job table. Each one collects the
+      # rows that break it, so the assertion is `== [ ]` and the message can
+      # name what to go and fix.
+      clanMachineNames = lib.attrNames self.clan.inventory.machines;
+      hookFields = [
+        "preDumpCommand"
+        "postDumpCommand"
+        "preRestoreCommand"
+        "postRestoreCommand"
+      ];
+      hasHooks = details: lib.any (field: details.${field} != null) hookFields;
+
+      # Ends that name no machine of this clan.
+      foreignEnds =
+        let
+          ends = lib.concatMap (
+            details: [ details.localHost ] ++ lib.optional (details.remoteHost != null) details.remoteHost
+          ) (builtins.attrValues cfg.jobsByName);
+        in
+        lib.filter (end: !(lib.elem (hostnameOf end) clanMachineNames)) (lib.unique ends);
+
+      # `localHost` values that claim this machine by its first label but do
+      # not spell its fqdn the way this host spells it.
+      misspelledLocalHosts = lib.pipe cfg.jobsByName [
+        builtins.attrValues
+        (lib.filter (details: hostnameOf details.localHost == hostName))
+        (lib.filter (details: details.localHost != fqdn))
+        (map (details: details.localHost))
+        lib.unique
+      ];
+
+      # Rows this host does not run, yet carries hook fields for.
+      foreignRowsWithHooks = lib.attrNames (
+        lib.filterAttrs (_jobName: details: !(isLocalJob details) && hasHooks details) cfg.jobsByName
+      );
 
       # rsync and zfs both ride the same SSH transport (cert, generators, CA
       # trust), so the participation predicates count both.
@@ -310,13 +378,12 @@ in
       keyBody = details: lib.elemAt (lib.splitString " " details.sshPubKey) 1;
       backupsKnownHosts =
         let
-          hasKalessinFqdn =
-            _host: details:
-            details.sshPubKey != null && lib.any (lib.hasSuffix ".${sshDomain}") details.hostNames;
-          toEntry = host: details: lib.nameValuePair (keyBody details) "${host}.${sshDomain}";
+          hasFleetFqdn =
+            _host: details: details.sshPubKey != null && lib.any (lib.hasSuffix ".${domain}") details.hostNames;
+          toEntry = host: details: lib.nameValuePair (keyBody details) "${host}.${domain}";
         in
         lib.pipe knownHostsDetails [
-          (lib.filterAttrs hasKalessinFqdn)
+          (lib.filterAttrs hasFleetFqdn)
           (lib.mapAttrs' toEntry)
         ];
     in
@@ -338,7 +405,62 @@ in
               lib.length bodies == lib.length (lib.unique bodies);
             message = "clan-destiny.backups: two knownHosts share the same SSH public key.";
           }
+          # §8.1 Every end of every job must name a machine of this clan. The
+          # table is fleet-wide, so this check sees all ends and runs on every
+          # host. A job that names a machine which left the clan has no sender:
+          # it backs nothing up and reports nothing. `sshd-agent` cannot catch
+          # it either, because the job is never driven.
+          {
+            assertion = foreignEnds == [ ];
+            message = ''
+              clan-destiny.backups: these job ends name no machine of this
+              clan: ${lib.concatStringsSep ", " foreignEnds}.
+              Every localHost and remoteHost must be `<machine>.${domain}` with
+              `<machine>` in clan.inventory.machines:
+              ${lib.concatStringsSep ", " clanMachineNames}.
+              Look for a decommissioned host in clan.inventory.instances, or
+              in the modules that contribute the static rows.
+            '';
+          }
+          # §8.2 Every row that names this machine must spell its fqdn the way
+          # this host spells it. Both come from one domain constant, so they
+          # agree unless this machine overrides `networking.domain`. If they
+          # disagree, every job of this host becomes a job of nobody:
+          # `isLocalJob` is false for all of them, so the host renders the
+          # table, declares no timer, and backs nothing up. Every host runs this
+          # check, so the fleet covers every row whose machine is in the clan.
+          {
+            assertion = misspelledLocalHosts == [ ];
+            message = ''
+              clan-destiny.backups: the job table calls this machine
+              ${lib.concatStringsSep ", " misspelledLocalHosts}, but its own
+              fqdn is ${fqdn}, so none of its jobs would ever run. Drop this
+              machine's `networking.domain` override so it keeps the
+              fleet-wide value nixosModules/shared.nix sets, or correct the
+              rows that name it.
+            '';
+          }
+          # §8.3 Hooks are store paths, so only the host that runs a job may
+          # define them. A hook on another host's row would put that workload's
+          # package into this host's `/etc/clan-destiny-backups.json` closure,
+          # and the value would be this host's own store path, not the sender's.
+          # `sshd-agent` never reads a hook field, so the receiver needs none.
+          {
+            assertion = foreignRowsWithHooks == [ ];
+            message = ''
+              clan-destiny.backups: these jobs do not run on ${fqdn}, yet they
+              carry hook fields here:
+              ${lib.concatStringsSep ", " foreignRowsWithHooks}.
+              A hook must be defined by the clan service role that runs the
+              job, in that machine's evaluation only, never by
+              flake.lib.backups.jobsByName and never by another host's module.
+            '';
+          }
         ];
+
+        # The inventory-derived rows, built once at the flake level. See
+        # library/nix/backups.nix.
+        clan-destiny.backups.jobsByName = self.lib.backups.jobsByName;
 
         environment.etc."clan-destiny-backups.json".source = pkgs.writeTextFile {
           name = "clan-destiny-backups.json";
@@ -364,26 +486,18 @@ in
                 in
                 lib.foldl' (
                   acc: n:
-                  lib.warn
-                    # parens are load-bearing: function application binds tighter
-                    # than `+`, so an unparenthesized `lib.warn "a" + "b" acc`
-                    # mis-parses.
-                    (
-                      "clan-destiny.backups: zfs pull job '${n}': restore is unsupported "
-                      + "(restore-pull); back up only"
-                    )
-                    acc
+                  lib.warn (
+                    "clan-destiny.backups: zfs pull job '${n}': restore is unsupported "
+                    + "(restore-pull); back up only"
+                  ) acc
                 ) jobs (lib.attrNames bad);
-              # Render only the jobs this host participates in: the tool only
-              # requires a job to be present on its two ends (sshd-agent looks
-              # the job up by name in the local config and pins its
-              # remotePath), and sender-only fields (localPath, hooks) need
-              # not resolve on any other host. The participation predicates
-              # and generators above stay computed over the full option so a
-              # pure server keeps its ssh block and CA trust.
-              isParticipant = details: isLocalJob details || details.remoteHost == fqdn;
-              renderedJobs = lib.filterAttrs (_jobName: isParticipant) cfg.jobsByName;
-              jobsByName = warnZfsPull (renderedJobs // jobsWithSecrets);
+              # Render the whole table: every host lists every job. The table
+              # needs no filter here, because a row only ever holds fields that
+              # are the same on every host; the fields that are not (the hooks)
+              # are defined by the running host alone, and the secret paths are
+              # merged in above for this host's own jobs. `fqdn` below tells the
+              # tool which rows this host drives.
+              jobsByName = warnZfsPull (cfg.jobsByName // jobsWithSecrets);
               resticDetails = lib.optionalAttrs hasB2Jobs {
                 restic.cacheDir = cfg.restic.cacheDir;
                 restic.b2.bucket = cfg.restic.b2.bucket;

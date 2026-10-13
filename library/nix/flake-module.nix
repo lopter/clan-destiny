@@ -2,11 +2,17 @@
 #
 # SPDX-License-Identifier: GPL-3.0-only
 
-{ lib, ... }:
 {
-  # Helpers shared by the clan services that declare backup jobs through a
-  # `backups-receiver` role.
-  flake.lib.backups = import ./backups.nix { inherit lib; };
+  self,
+  inputs,
+  lib,
+  ...
+}:
+{
+  # The fleet-wide backup job table and the helpers the backup-emitting clan
+  # services share. It takes `self` because it reads the resolved inventory,
+  # and `inputs` because it reads the domain constant and the hostname helpers.
+  flake.lib.backups = import ./backups.nix { inherit lib inputs self; };
   flake.lib.mkSyncthingInitIgnoreService = (import ./mkSyncthingInitIgnoreService.nix) lib;
   # Generate a locally-administered unicast MAC address deterministically from
   # a hostname and the name of the host interface the virtual interface is

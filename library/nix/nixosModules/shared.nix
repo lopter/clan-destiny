@@ -133,7 +133,13 @@ in
 
     services.tailscale.disableTaildrop = true;
 
-    networking.domain = "kalessin.fr";
+    # `destiny-config.lib.domain` is the one definition of the fleet's DNS
+    # domain. Every NixOS module reads it back from `networking.domain` rather
+    # than from the constant, so a per-machine override stays visible instead
+    # of being masked. The backups module asserts that this value agrees with
+    # the job table, because a divergence otherwise makes a host match no job
+    # and report nothing.
+    networking.domain = destiny-config.lib.domain;
     networking.firewall.enable = true;
 
     time.timeZone = "UTC";
