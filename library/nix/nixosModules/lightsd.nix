@@ -233,7 +233,10 @@ in
       wantedBy = [ "multi-user.target" ] ++ parentDevices;
       bindsTo = parentDevices;
       after = parentDevices;
-      path = [ pkgs.iproute2 ];
+      path = [
+        pkgs.iproute2
+        pkgs.procps
+      ];
       # This unit gets no file system and no namespace sandboxing: `ip netns
       # add` bind-mounts the namespace file under /run/netns, and that mount
       # has to stay visible to the rest of the system, lightsd.service
@@ -274,6 +277,11 @@ in
               ip netns delete ${namespace} 2>/dev/null || true
 
               ip netns add ${namespace}
+
+              # lightsd is restricted to AF_INET and AF_UNIX so disable ipv6
+              # entirely rather than letting the kernel set it up.
+              ip netns exec ${namespace} sysctl -q -w net.ipv6.conf.all.disable_ipv6=1
+              ip netns exec ${namespace} sysctl -q -w net.ipv6.conf.default.disable_ipv6=1
             ''
           ]
           ++ lib.mapAttrsToList addNetwork cfg.networks
