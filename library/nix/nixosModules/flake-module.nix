@@ -33,6 +33,7 @@
     home-kal-linux = ./home-kal-linux.nix;
     kde = ./kde.nix;
     lanzaboote = ./lanzaboote.nix;
+    lightsd = ./lightsd.nix;
     load-zfs-keys = ./load-zfs-keys.nix;
     linux = ./linux.nix;
     monfree = ./monfree.nix;

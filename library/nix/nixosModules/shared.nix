@@ -31,6 +31,7 @@ in
     self.nixosModules.fsflip
     self.nixosModules.hass-pam-authenticate
     self.nixosModules.lanzaboote
+    self.nixosModules.lightsd
     self.nixosModules.load-zfs-keys
     self.nixosModules.linux
     self.nixosModules.monfree
