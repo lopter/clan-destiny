@@ -115,7 +115,6 @@ in
             basedpyright
             bash-language-server
             binutils
-            devenv
             direnv
             entr
             # discord
@@ -176,7 +175,6 @@ in
           ++ (with llm-agents.packages.${system}; [
             ccusage
             claude-code
-            codex
           ]);
 
         nixpkgs.config = nixpkgsCfg;
