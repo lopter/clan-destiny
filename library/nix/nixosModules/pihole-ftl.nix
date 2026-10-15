@@ -13,6 +13,11 @@ let
 
   cfg = config.clan-destiny.pihole-ftl;
   vars = config.clan.core.vars.generators.clan-destiny-pihole;
+
+  lanInterfaces = config.clan-destiny.typed-tags.interfacesByRole.lan;
+  # "" is what FTL reads as "auto-detect"; the assertion below reports the
+  # real problem instead of letting `builtins.head` fail on an empty list.
+  lanInterface = lib.optionalString (lanInterfaces != [ ]) (builtins.head lanInterfaces);
 in
 {
   options.clan-destiny.pihole-ftl = {
@@ -25,6 +30,18 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = builtins.length lanInterfaces == 1;
+        message =
+          "clan-destiny.pihole-ftl serves DNS on the one interface of the `lan` role, and "
+          + "`clan-destiny.typed-tags.interfacesByRole.lan` holds "
+          + "${toString (builtins.length lanInterfaces)} of them"
+          + lib.optionalString (lanInterfaces != [ ]) " (${lib.concatStringsSep ", " lanInterfaces})"
+          + ". pihole-FTL writes a single `interface=` line, so a second one cannot be served.";
+      }
+    ];
+
     services.pihole-ftl = {
       enable = true;
       openFirewallDNS = true;
@@ -35,6 +52,25 @@ in
       privacyLevel = 3; # anonymous
       settings = {
         dns.upstreams = [ "127.0.0.1#${toString ports.unbound}" ];
+        # Answer on the LAN interface, whatever the source address is, and
+        # leave who may reach it to the router.
+        #
+        # The default mode, LOCAL, writes `local-service` for dnsmasq and
+        # takes a query only from a subnet this machine holds an address on,
+        # which refuses a client that another VLAN routes here. ALL permits
+        # any origin but writes `except-interface=nonexisting`, which answers
+        # on every interface, a tailnet included. SINGLE permits any origin
+        # on one named interface (pihole-FTL `src/config/config.c:564`,
+        # `src/config/dnsmasq_config.c:541-543`), and dnsmasq adds the
+        # loopback to that list by itself, so this machine keeps resolving
+        # through `networking.nameservers` below.
+        #
+        # The name is required: FTL reads an empty `dns.interface` as
+        # "auto-detect" and takes the interface of the default route
+        # (`src/config/dnsmasq_config.c:521-528`), which an exit node on the
+        # tailnet would move off the LAN.
+        dns.listeningMode = "SINGLE";
+        dns.interface = lanInterface;
         dns.cache.size = 1000;
         dns.cache.optimizer = -1;
         dns.queryLogging = false;

@@ -20,76 +20,146 @@ let
   # `ip netns add` writes the namespace file under /var/run/netns, and /var/run
   # is a symlink to /run.
   namespacePath = "/run/netns/${namespace}";
-  linkName = "mv-${namespace}";
 
   # lifx protocol port, lightsd binds it on INADDR_ANY and has no option to
   # bind it anywhere else, so lightsd owns udp/56700 in the network namespace.
   lifxPort = 56700;
 
   # Setup an unix socket so that the machine running lightsd can talk to it
-  # since it won't be able to do so over the macvlan interface.
+  # since it won't be able to do so over the macvlan interfaces.
   runtimeDir = namespace;
   socketPath = "/run/${runtimeDir}/socket";
 
   userName = namespace;
   groupName = namespace;
 
-  listenAddr = "0.0.0.0";
+  # A macvlan interface is created in the host network namespace and moved
+  # afterwards, so its name has to be free in the host too. `mv-<parent>` is
+  # taken: that is how containers.nix names the macvlan of a container.
+  networkDevice = name: "mv-${namespace}-${name}";
 
-  interfaceAddr = builtins.head (lib.splitString "/" cfg.address);
+  # IFNAMSIZ in <linux/if.h> is 16, and it counts the terminating NUL.
+  maxDeviceNameLength = 15;
 
-  macAddress = mkLocalVirtualMac {
-    hostname = "${namespace}.${config.networking.hostName}";
-    ifname = cfg.parentInterface;
+  networkAddress = net: builtins.head (lib.splitString "/" net.address);
+
+  networkMacAddress =
+    net:
+    mkLocalVirtualMac {
+      hostname = "${namespace}.${config.networking.hostName}";
+      ifname = net.parentInterface;
+    };
+
+  parentInterfaces = lib.mapAttrsToList (_: net: net.parentInterface) cfg.networks;
+
+  parentDevices = map (
+    ifname: "sys-subsystem-net-devices-${utils.escapeSystemdPath ifname}.device"
+  ) parentInterfaces;
+
+  discoveryNetworks = lib.filterAttrs (_: net: net.discovery) cfg.networks;
+  discoveryNames = builtins.attrNames discoveryNetworks;
+  listenNetworks = lib.filterAttrs (_: net: net.listen) cfg.networks;
+
+  networkModule = {
+    options = {
+      parentInterface = lib.mkOption {
+        type = lib.types.nonEmptyStr;
+        description = ''
+          The interface of the segment this network attaches to. The module
+          creates a macvlan interface on it, and moves that interface into
+          lightsd's network namespace.
+
+          A macvlan child and its parent interface cannot exchange traffic, so
+          this machine cannot reach lightsd over this segment. From the machine
+          itself, use the unix socket at ${socketPath} instead.
+
+          Two networks cannot share a parent interface: the MAC address of
+          the macvlan interface is derived from the name of its parent.
+        '';
+        example = "enp1s0";
+      };
+
+      address = lib.mkOption {
+        type = lib.types.nonEmptyStr;
+        description = ''
+          The IPv4 address, in CIDR notation, of the macvlan interface of
+          this network.
+
+          The address is static: the namespace runs no DHCP client, and it has
+          no writable file system to keep a lease in. Reserve this address for
+          the MAC address that the module derives, or keep it out of the DHCP
+          pool of the segment.
+
+          The namespace gets no default route and no firewall. An address off
+          this segment has no route back, so the segment itself is the access
+          control for a daemon that has none of its own.
+        '';
+        example = "192.0.2.10/24";
+      };
+
+      discovery = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Send the LIFX discovery broadcast on this network. Exactly one
+          network carries it, and it is the segment the bulbs are on.
+
+          Discovery is an IPv4 broadcast, and a broadcast does not cross a
+          VLAN: a bulb on any other segment stays invisible to lightsd.
+        '';
+      };
+
+      listen = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Answer JSON-RPC on the address of this network, on `port`. A
+          network that leaves this off carries no listener, and nothing on
+          that segment can drive lightsd.
+
+          The unix socket at ${socketPath} answers whatever the networks do.
+        '';
+      };
+    };
   };
-
-  parentDevice = "sys-subsystem-net-devices-${utils.escapeSystemdPath cfg.parentInterface}.device";
 in
 {
   options.clan-destiny.lightsd = {
     enable = lib.mkEnableOption "lightsd, in a network namespace of its own";
 
-    parentInterface = lib.mkOption {
-      type = lib.types.nonEmptyStr;
+    networks = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.submodule networkModule);
+      default = { };
       description = ''
-        The interface of the segment the LIFX bulbs are on. The module attaches
-        a macvlan interface to it, and moves that interface into lightsd's
-        network namespace.
+        The segments lightsd attaches to, one macvlan interface each, in a
+        network namespace that holds nothing else. The attribute name names
+        that interface inside the namespace: `mv-${namespace}-<name>`.
 
-        Bulb discovery is an IPv4 broadcast on this segment, and a broadcast
-        does not cross a VLAN: a bulb on another VLAN stays invisible to
-        lightsd.
-
-        A macvlan child and its parent interface cannot exchange traffic, so
-        this machine cannot reach lightsd over the LAN. From the machine
-        itself, use the unix socket at ${socketPath} instead.
+        Exactly one network sets `discovery`, and it is the segment the bulbs
+        are on. The networks that set `listen` are the segments that clients
+        drive lightsd from. One network can do both.
       '';
-      example = "enp1s0";
-    };
-
-    address = lib.mkOption {
-      type = lib.types.nonEmptyStr;
-      description = ''
-        The IPv4 address, in CIDR notation, of lightsd's macvlan interface.
-        Clients on the LAN reach lightsd here.
-
-        The address is static: the namespace runs no DHCP client, and it has no
-        writable file system to keep a lease in. Reserve this address for the
-        MAC address that the module derives, or keep it out of the DHCP pool of
-        the segment.
-
-        The namespace gets no default route and no firewall. An address off
-        this segment has no route back, so the segment itself is the access
-        control for a daemon that has none of its own.
+      example = lib.literalExpression ''
+        {
+          lan = {
+            parentInterface = "enp1s0";
+            address = "192.0.2.10/24";
+            listen = true;
+          };
+          iot = {
+            parentInterface = "enp1s0.3";
+            address = "198.51.100.10/26";
+            discovery = true;
+          };
+        }
       '';
-      example = "192.0.2.10/24";
     };
 
     port = lib.mkOption {
       type = lib.types.port;
       description = ''
-        The TCP port where lightsd answers JSON-RPC, on `address`. Choose your
-        own.
+        The TCP port where lightsd answers JSON-RPC, on the address of every
+        network that sets `listen`. Choose your own.
       '';
     };
 
@@ -110,6 +180,45 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.networks != { };
+        message =
+          "clan-destiny.lightsd.networks is empty: lightsd has no interface to find the bulbs "
+          + "on. Declare at least the network of the segment the bulbs are on, with "
+          + "`discovery = true`.";
+      }
+      {
+        assertion = builtins.length discoveryNames == 1;
+        message =
+          "clan-destiny.lightsd.networks needs exactly one network with `discovery = true`, the "
+          + "segment the bulbs are on. It has "
+          + (
+            if discoveryNames == [ ] then
+              "none."
+            else
+              "${toString (builtins.length discoveryNames)}: ${lib.concatStringsSep ", " discoveryNames}."
+          );
+      }
+      {
+        assertion = lib.length (lib.unique parentInterfaces) == lib.length parentInterfaces;
+        message =
+          "clan-destiny.lightsd.networks has more than one network on the same `parentInterface`, "
+          + "out of ${lib.concatStringsSep ", " parentInterfaces}. The MAC address of a macvlan "
+          + "interface is derived from the name of its parent, so those networks would come up "
+          + "with the same address. Use one network per segment: a network can both listen and "
+          + "discover.";
+      }
+    ]
+    ++ lib.mapAttrsToList (name: _: {
+      assertion = builtins.stringLength (networkDevice name) <= maxDeviceNameLength;
+      message =
+        "clan-destiny.lightsd.networks.${name} names the interface `${networkDevice name}`, "
+        + "which is "
+        + "${toString (builtins.stringLength (networkDevice name))} characters long and the kernel "
+        + "allows ${toString maxDeviceNameLength}. Use a shorter attribute name.";
+    }) cfg.networks;
+
     users.groups.${groupName} = { };
     users.users.${userName} = {
       isSystemUser = true;
@@ -119,14 +228,11 @@ in
 
     systemd.services.${namespaceUnit} = {
       description = "Network namespace for lightsd";
-      # The macvlan interface cannot exist before its
+      # A macvlan interface cannot exist before its
       # parent interface does, and it dies with it:
-      wantedBy = [
-        "multi-user.target"
-        parentDevice
-      ];
-      bindsTo = [ parentDevice ];
-      after = [ parentDevice ];
+      wantedBy = [ "multi-user.target" ] ++ parentDevices;
+      bindsTo = parentDevices;
+      after = parentDevices;
       path = [ pkgs.iproute2 ];
       # This unit gets no file system and no namespace sandboxing: `ip netns
       # add` bind-mounts the namespace file under /run/netns, and that mount
@@ -136,26 +242,43 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
       };
-      script = ''
-        # A kill of this unit leaves the namespace behind:
-        ip netns delete ${namespace} 2>/dev/null || true
+      script =
+        let
+          addNetwork = name: net: ''
+            ip link add link ${net.parentInterface} name ${networkDevice name} type macvlan mode bridge
+            ip link set dev ${networkDevice name} netns ${namespace}
 
-        ip netns add ${namespace}
-        ip link add link ${cfg.parentInterface} name ${linkName} type macvlan mode bridge
-        ip link set dev ${linkName} netns ${namespace}
+            ip -n ${namespace} link set dev ${networkDevice name} address ${networkMacAddress net}
+            ip -n ${namespace} address add ${net.address} dev ${networkDevice name}
+            ip -n ${namespace} link set dev ${networkDevice name} up
+          '';
+          # lightsd discovers bulbs by sending to 255.255.255.255, on no
+          # interface in particular: it asks getifaddrs(3) for the list of the
+          # interfaces, the AF_NETLINK socket that call needs is denied to it
+          # (see RestrictAddressFamilies= in lightsd.service), and it falls
+          # back on the limited broadcast. This route is both what carries that
+          # fallback, and what picks the one network it leaves on: the namespace
+          # has no default route, so without it a route lookup for the limited
+          # broadcast matches nothing and the send fails with ENETUNREACH. It
+          # is the route that the kernel installs by itself for the broadcast
+          # address of a subnet, written for 255.255.255.255 instead:
+          addDiscoveryRoute = name: net: ''
+            ip -n ${namespace} route add table local \
+              broadcast 255.255.255.255 dev ${networkDevice name} scope link src ${networkAddress net}
+          '';
+        in
+        lib.concatStringsSep "\n" (
+          [
+            ''
+              # A kill of this unit leaves the namespace behind:
+              ip netns delete ${namespace} 2>/dev/null || true
 
-        ip -n ${namespace} link set dev ${linkName} address ${macAddress}
-        ip -n ${namespace} address add ${cfg.address} dev ${linkName}
-        ip -n ${namespace} link set dev ${linkName} up
-
-        # lightsd discovers bulbs by sending to 255.255.255.255. The namespace
-        # has no default route, so a route lookup for the limited broadcast
-        # matches nothing and the send fails with ENETUNREACH. This is the
-        # route that the kernel installs by itself for the broadcast address of
-        # a subnet, written for 255.255.255.255 instead:
-        ip -n ${namespace} route add table local \
-          broadcast 255.255.255.255 dev ${linkName} scope link src ${interfaceAddr}
-      '';
+              ip netns add ${namespace}
+            ''
+          ]
+          ++ lib.mapAttrsToList addNetwork cfg.networks
+          ++ lib.mapAttrsToList addDiscoveryRoute discoveryNetworks
+        );
       postStop = ''
         ip netns delete ${namespace} || true
       '';
@@ -169,17 +292,29 @@ in
       bindsTo = [ "${namespaceUnit}.service" ];
       after = [ "${namespaceUnit}.service" ];
       serviceConfig = {
-        ExecStart = lib.concatStringsSep " " [
-          (lib.getExe' pkgs.lightsd "lightsd")
-          # journald timestamps every entry it stores, and `-t` keeps lightsd
-          # from writing a second timestamp into the message itself:
-          "-t"
-          "-v ${cfg.verbosity}"
-          "-l ${listenAddr}:${toString cfg.port}"
-          "-s ${socketPath}"
-        ];
+        ExecStart = lib.concatStringsSep " " (
+          [
+            (lib.getExe' pkgs.lightsd "lightsd")
+            # journald timestamps every entry it stores, and `-t` keeps lightsd
+            # from writing a second timestamp into the message itself:
+            "-t"
+            "-v ${cfg.verbosity}"
+          ]
+          ++ lib.mapAttrsToList (_: net: "-l ${networkAddress net}:${toString cfg.port}") listenNetworks
+          ++ [ "-s ${socketPath}" ]
+        );
         Restart = "on-failure";
         RestartSec = "5s";
+
+        # lightsd lists the interfaces with getifaddrs(3), which opens an
+        # AF_NETLINK socket, and RestrictAddressFamilies= below denies that
+        # family: the call fails with EAFNOSUPPORT and lightsd falls back on
+        # the limited broadcast, with a warning, on every discovery round. The
+        # fallback is what the broadcast route of ${namespaceUnit} is for, and
+        # it is also what keeps the discovery broadcast on the one network
+        # that carries that route, so the warning carries no information here.
+        # lightsd keeps writing the entries and journald drops them.
+        LogFilterPatterns = "~can't fetch the list of network interfaces";
 
         NetworkNamespacePath = namespacePath;
 
@@ -217,7 +352,7 @@ in
         UMask = "0077";
 
         # lightsd opens the LIFX socket, one socket per bulb, the JSON-RPC
-        # listener and the unix socket above, and nothing else. The journal
+        # listeners and the unix socket above, and nothing else. The journal
         # needs no address family here, because systemd connects the stdout
         # socket itself and passes the descriptor.
         RestrictAddressFamilies = [
