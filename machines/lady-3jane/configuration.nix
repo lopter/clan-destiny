@@ -32,6 +32,12 @@ in
   clan-destiny = {
     usergroups.createNormalUsers = familyUserNames;
     vault-client.enable = true;
+    # `thinkpad_acpi` takes a free percentage and the EC keeps the pair.
+    batteryChargeLimit = {
+      enable = true;
+      startPercent = 75;
+      stopPercent = 80;
+    };
   };
 
   nix.settings.max-jobs = lib.mkForce 0; # remote builds only

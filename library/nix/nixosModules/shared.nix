@@ -25,6 +25,7 @@ in
     self.nixosModules.avahi
     self.nixosModules.backups
     self.nixosModules.base-pkgs
+    self.nixosModules.battery-charge-limit
     self.nixosModules.certbot-vault
     self.nixosModules.certbot-vault-agent
     self.nixosModules.etke-cc

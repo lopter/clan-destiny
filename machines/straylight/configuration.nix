@@ -15,6 +15,11 @@
   clan-destiny = {
     usergroups.createNormalUsers = [ "kal" ];
     vault-client.enable = true;
+    # No `startPercent`: `macsmc-power` computes it as `stopPercent - 5`.
+    batteryChargeLimit = {
+      enable = true;
+      stopPercent = 80;
+    };
   };
 
   home-manager.users.kal.clan-destiny.fixedWidthFontSize = 14;

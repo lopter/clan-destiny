@@ -19,6 +19,7 @@
     avahi = ./avahi.nix;
     backups = ./backups.nix;
     base-pkgs = ./base-pkgs.nix;
+    battery-charge-limit = ./battery-charge-limit.nix;
     certbot-vault = ./certbot-vault.nix;
     certbot-vault-agent = ./certbot-vault-agent.nix;
     containers = ./containers.nix;
