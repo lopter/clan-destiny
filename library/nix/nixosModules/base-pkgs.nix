@@ -30,6 +30,7 @@
       jq
       libcap_ng
       lsof
+      mdadm
       mosh
       mtr
       neovim
