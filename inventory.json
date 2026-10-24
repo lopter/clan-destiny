@@ -2,6 +2,9 @@
   "machines": {
     "straylight": {
       "installedAt": 1787022031
+    },
+    "watson": {
+      "installedAt": 1792825039
     }
   }
 }
