@@ -6,6 +6,7 @@
   config,
   lib,
   self,
+  utils,
   ...
 }:
 let
@@ -27,6 +28,10 @@ let
 
   microvmUser = "microvm";
   unitName = "microvm@${vmName}";
+  macvtapUnitName = "microvm-macvtap-interfaces@${vmName}";
+
+  # The device unit of the interface that the macvtap interface attaches to:
+  parentDevice = "sys-subsystem-net-devices-${utils.escapeSystemdPath cfg.parentInterface}.device";
 
   usbIdType = lib.types.strMatching "[0-9a-f]{4}";
 
@@ -347,6 +352,12 @@ in
       services.udev.extraRules = lib.concatMapStrings (dev: ''
         SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="${dev.vendorId}", ATTR{idProduct}=="${dev.productId}", OWNER="${microvmUser}", MODE="0600"
       '') cfg.usbDevices;
+
+      systemd.services.${macvtapUnitName} = {
+        overrideStrategy = "asDropin";
+        bindsTo = [ parentDevice ];
+        after = [ parentDevice ];
+      };
 
       # microvm.nix declares ${unitName} as a drop-in on its microvm@ template,
       # with little sandboxing. These settings merge into that drop-in. They
