@@ -47,6 +47,7 @@
     postfix-relay = ./postfix-relay.nix;
     postgresql = ./postgresql;
     print-server = ./print-server.nix;
+    print-vm = ./print-vm.nix;
     rasdaemon = ./rasdaemon.nix;
     saned = ./saned.nix;
     shared = ./shared.nix;

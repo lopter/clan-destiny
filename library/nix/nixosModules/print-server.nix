@@ -25,16 +25,10 @@ in
     allowFrom = lib.mkOption {
       type = lib.types.listOf lib.types.nonEmptyStr;
       default = [ ];
-      example = [ "192.168.0.0/24" "::ffff:192.168.0.0/120" ];
+      example = [ "192.168.0.0/24" "[2001:db8::]/64" ];
       description = ''
         Address ranges allowed to print and access the CUPS admin interface,
         in addition to localhost. Passed through to cupsd's `Allow` directive.
-
-        Note: cupsd listens on `*:631` (dual-stack) and IPv4 clients arrive as
-        IPv4-mapped IPv6 (`::ffff:<v4>`). CUPS' `Allow` does not match across
-        address families, so any IPv4 CIDR you list here should be paired with
-        its IPv6-mapped form (`::ffff:A.B.C.D/(96 + prefix)`) — otherwise IPv4
-        clients will get `Forbidden`.
       '';
     };
 
@@ -61,6 +55,43 @@ in
         `localhost`, the system hostname, or one of these aliases (a
         DNS-rebinding defense), returning `403 Forbidden`. List every name
         clients may use to reach the admin UI.
+      '';
+    };
+
+    printers = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.submodule {
+        options = {
+          description = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Human-readable description of the queue.";
+          };
+          location = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Human-readable location of the printer.";
+          };
+          deviceUri = lib.mkOption {
+            type = lib.types.nonEmptyStr;
+            example = "usb://Vendor/Model?serial=0123456";
+            description = "CUPS device URI of the printer, see `lpinfo -v`.";
+          };
+          model = lib.mkOption {
+            type = lib.types.nonEmptyStr;
+            example = "drv:///sample.drv/generic.ppd";
+            description = "PPD or driver of the queue, see `lpinfo -m`.";
+          };
+        };
+      });
+      default = { };
+      description = ''
+        CUPS queues to create, keyed by queue name. Forwarded to
+        `hardware.printers.ensurePrinters`.
+
+        Unlike that list, this attribute set merges per queue: one module can
+        declare a queue and another can complete it, e.g. a private
+        repository that sets the `deviceUri`, which carries the serial number
+        of a USB printer.
       '';
     };
 
@@ -110,6 +141,13 @@ in
         browsing = true;
         defaultShared = true;
         openFirewall = false;
+        # cups-browsed discovers remote printers and creates local queues for
+        # them, which only a client needs. nixpkgs enables it whenever avahi is
+        # enabled, and on a server it is attack surface and nothing else: it
+        # was the entry point of the 2024 CUPS remote code execution chain
+        # (CVE-2024-47176). cupsd advertises its own queues over DNS-SD
+        # without it.
+        browsed.enable = false;
         extraConf = ''
           # Keep new queues enabled across transient backend failures (printer
           # off, USB unplugged, etc.); default `stop-printer` would disable the
@@ -120,6 +158,11 @@ in
           ServerAlias ${lib.concatStringsSep " " cfg.serverAliases}
         '';
       };
+
+      hardware.printers.ensurePrinters = lib.mapAttrsToList (name: printer: {
+        inherit name;
+        inherit (printer) description location deviceUri model;
+      }) cfg.printers;
 
       services.avahi.publish.userServices = true;
 

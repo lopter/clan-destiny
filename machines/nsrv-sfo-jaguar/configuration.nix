@@ -5,13 +5,11 @@
 {
   config,
   lib,
-  pkgs,
   self,
   ...
 }:
 let
   inherit (self.lib) diskById;
-  inherit (config.clan-destiny.typed-tags) interfacesByRole;
   inherit (config.lib.clan-destiny) usergroups;
 
   familyUserNames = builtins.attrNames usergroups.familyUsers;
@@ -42,34 +40,45 @@ in
 
   clan-destiny.usergroups.createNormalUsers = familyUserNames;
 
+  # The guest of print-vm uses the package set of this host, so the driver is
+  # allow-listed here.
   clan-destiny.nixpkgs.unfreePredicates = [ "cnijfilter2" ];
 
-  clan-destiny.print-server = {
+  # CUPS and Samba run in a microVM, on a VLAN of their own. The VLAN, the
+  # address of the guest and the networks it answers are in destiny-config.
+  clan-destiny.print-vm = {
     enable = true;
-    drivers = [ pkgs.cnijfilter2 ];
-    interfaces = interfacesByRole.lan;
-    serverAliases = [
-      config.networking.fqdn
-      "${config.networking.hostName}.local"
+    usbDevices = [
+      {
+        # The Canon Pixma iP110, from `lsusb` on this host.
+        vendorId = "04a9";
+        productId = "10e6";
+      }
     ];
-    windowsClients = {
-      enable = true;
-      workgroup = "CLAN-DESTINY";
-      printers = [ "iP110" ];
-    };
+    guest =
+      { config, pkgs, ... }:
+      {
+        clan-destiny.print-server = {
+          enable = true;
+          drivers = [ pkgs.cnijfilter2 ];
+          interfaces = config.clan-destiny.typed-tags.interfacesByRole.lan;
+          serverAliases = [
+            config.networking.fqdn
+            "${config.networking.hostName}.local"
+          ];
+          printers.iP110 = {
+            description = "Canon Pixma iP110";
+            location = "SFO";
+            model = "canonip110.ppd";
+          };
+          windowsClients = {
+            enable = true;
+            workgroup = "CLAN-DESTINY";
+            printers = [ "iP110" ];
+          };
+        };
+      };
   };
-
-  # Serial discovered via `lsusb` on the host. PPD name confirmed by building
-  # cnijfilter2 6.90-1 and listing $out/share/cups/model.
-  hardware.printers.ensurePrinters = [
-    {
-      name = "iP110";
-      description = "Canon Pixma iP110";
-      location = "SFO";
-      deviceUri = "usb://Canon/iP110%20series?serial=16A623";
-      model = "canonip110.ppd";
-    }
-  ];
 
   nix.settings = {
     substituters = [ "http://nixos-cache-sfo.kalessin.fr/" ];

@@ -45,6 +45,7 @@ in
     self.nixosModules.postfix-relay
     self.nixosModules.postgresql
     self.nixosModules.print-server
+    self.nixosModules.print-vm
     self.nixosModules.rasdaemon
     self.nixosModules.saned
     self.nixosModules.smartd
