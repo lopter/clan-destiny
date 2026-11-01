@@ -29,6 +29,11 @@
 
     flake-parts.follows = "destiny-core/flake-parts";
 
+    harmonia.url = "github:nix-community/harmonia";
+    harmonia.inputs.crane.follows = "destiny-core/crane";
+    harmonia.inputs.nixpkgs.follows = "nixpkgs";
+    harmonia.inputs.nix-darwin.follows = "nix-darwin";
+
     # home-manager.url = "git+file:///stash/home/kal/cu/src/nix/home-manager";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
@@ -55,6 +60,9 @@
     nix-auth.inputs.nixpkgs.follows = "nixpkgs";
     nix-auth.inputs.flake-parts.follows = "flake-parts";
     nix-auth.inputs.treefmt-nix.follows = "destiny-core/treefmt-nix";
+
+    nix-grpc-store.url = "github:Mic92/nix-grpc-store";
+    nix-grpc-store.inputs.nixpkgs.follows = "nixpkgs";
 
     nixpkgs.follows = "destiny-core/nixpkgs";
     # nixpkgs.url = "git+file:///Users/kal/src/nix/nixpkgs/nixos-unstable-lo-patches";
