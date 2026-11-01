@@ -13,6 +13,9 @@
   # services share. It takes `self` because it reads the resolved inventory,
   # and `inputs` because it reads the domain constant and the hostname helpers.
   flake.lib.backups = import ./backups.nix { inherit lib inputs self; };
+  # The resolved view of the clan inventory. It is the only reader of
+  # `self.clan._services`.
+  flake.lib.inventory = import ./inventory.nix { inherit lib self; };
   flake.lib.mkSyncthingInitIgnoreService = (import ./mkSyncthingInitIgnoreService.nix) lib;
   # Generate a locally-administered unicast MAC address deterministically from
   # a hostname and the name of the host interface the virtual interface is

@@ -55,69 +55,12 @@ let
     else
       "${lib.head matched}/";
 
-  # The resolved view of one service instance's roles: tags are expanded to
-  # machines and each machine's settings are evaluated against the role
-  # interface, so defaults apply and types are checked. clan-core builds the
-  # service id as `<input name>-<module name>`
-  # (clan-core modules/clan/distributed-services.nix); every service in this
-  # file is registered with `input = "self"`.
-  #
-  # This is the single point that reads `self.clan._services`, which is
-  # internal to clan-core. A rename there is a one-line change in this
-  # function. The read is safe from inside a machine's own evaluation: the role
-  # data comes from `clan.inventory`, which clan-core resolves BEFORE it builds
-  # a machine's import list, so a machine module that reads it forces a value
-  # that is already computed.
-  #
-  # The raw `clan.inventory` is the wrong source: role settings there are
-  # unevaluated deferred modules (`{ imports = [ … ]; }`) and role `machines`
-  # is empty until tags resolve.
-  instanceRoles =
-    { moduleName, instanceName }:
-    let
-      serviceId = "self-${moduleName}";
-      services = self.clan._services.allServices;
-      service =
-        services.${serviceId} or (throw (
-          "clan-destiny backups: no clan service '${serviceId}'; "
-          + "register ${moduleName} in clan.modules with input = \"self\""
-        ));
-    in
-    service.instances.${instanceName}.roles or (throw (
-      "clan-destiny backups: clan service '${serviceId}' has no instance "
-      + "'${instanceName}'; add inventory.instances.${instanceName}"
-    ));
-
-  machinesOf = { roles, roleName }: lib.attrNames (roles.${roleName}.machines or { });
-
-  settingsOf =
-    {
-      roles,
-      roleName,
-      machineName,
-    }:
-    roles.${roleName}.machines.${machineName}.finalSettings.config;
-
-  # The single machine of a role whose service manifest constrains it to one.
-  # The constraint is already declared in the manifest; this throw names the
-  # instance so a failure during table construction is readable.
-  oneMachineOf =
-    {
-      serviceName,
-      instanceName,
-      roles,
-      roleName,
-    }:
-    let
-      names = machinesOf { inherit roles roleName; };
-    in
-    if lib.length names == 1 then
-      lib.head names
-    else
-      throw (
-        "${serviceName} instance '${instanceName}': role '${roleName}' holds "
-        + "${toString (lib.length names)} machines, it must hold exactly one"
-      );
+  inherit (self.lib.inventory)
+    instanceRoles
+    machinesOf
+    oneMachineOf
+    settingsOf
+    ;
 
   # PostgreSQL: one rsync push per `server` machine to the instance's single
   # receiver, into a per-zone directory. `localPath` is the server's dump
