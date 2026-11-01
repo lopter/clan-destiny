@@ -32,6 +32,7 @@
     ci-clan-signer-store = ./ci/clan-signer-store.nix;
     ci-deploy-agent = ./ci/deploy-agent.nix;
     ci-git-credential = ./ci/git-credential.nix;
+    ci-gitolite-hook = ./ci/gitolite-hook.nix;
     ci-ownership-assertions = ./ci/ownership-assertions.nix;
     containers = ./containers.nix;
     etke-cc = ./etke-cc.nix;
