@@ -54,6 +54,7 @@
     rasdaemon = ./rasdaemon.nix;
     saned = ./saned.nix;
     shared = ./shared.nix;
+    sleep-inhibitors = ./sleep-inhibitors.nix;
     smartd = ./smartd.nix;
     ssh = ./ssh.nix;
     starrs-gate = ./starrs-gate.nix;
