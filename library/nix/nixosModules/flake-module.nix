@@ -25,6 +25,7 @@
     # The continuous integration modules, in `ci/`. The flat attribute set
     # keeps the `ci-` prefix in the names. A registration does not import a
     # module: also add each one to the imports of `shared.nix`.
+    ci-buildbot-worker = ./ci/buildbot-worker.nix;
     ci-clan-evaluator = ./ci/clan-evaluator.nix;
     ci-clan-signer = ./ci/clan-signer.nix;
     ci-clan-signer-store = ./ci/clan-signer-store.nix;
