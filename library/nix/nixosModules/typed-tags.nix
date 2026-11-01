@@ -28,6 +28,14 @@ in
             type = lib.types.nullOr lib.types.nonEmptyStr;
             default = null;
           };
+          macAddresses = lib.mkOption {
+            description = ''
+              The hardware addresses of the wired interfaces of this host, for
+              wake-on-LAN.
+            '';
+            type = lib.types.listOf lib.types.nonEmptyStr;
+            default = [ ];
+          };
           hostKeyCheck = lib.mkOption {
             description = "How do we want to check the host's key over SSH.";
             type = lib.types.enum [
