@@ -10,7 +10,13 @@
   ...
 }:
 let
-  inherit (self.inputs) destiny-config destiny-core home-manager;
+  inherit (self.inputs)
+    destiny-config
+    destiny-core
+    harmonia
+    home-manager
+    nix-grpc-store
+    ;
   inherit (config.clan-destiny.typed-tags) knownHosts interfacesByRole;
 
   hostName = config.networking.hostName;
@@ -18,7 +24,10 @@ let
 in
 {
   imports = [
+    harmonia.nixosModules.harmonia
     home-manager.nixosModules.home-manager
+    nix-grpc-store.nixosModules.client
+    nix-grpc-store.nixosModules.server
 
     self.nixosModules.acl-watcher
     self.nixosModules.anki-sync-server
@@ -28,6 +37,14 @@ in
     self.nixosModules.battery-charge-limit
     self.nixosModules.certbot-vault
     self.nixosModules.certbot-vault-agent
+    self.nixosModules.ci-buildbot-master
+    self.nixosModules.ci-buildbot-worker
+    self.nixosModules.ci-clan-evaluator
+    self.nixosModules.ci-clan-signer
+    self.nixosModules.ci-clan-signer-store
+    self.nixosModules.ci-git-credential
+    self.nixosModules.ci-gitolite-hook
+    self.nixosModules.ci-harmonia
     self.nixosModules.ci-ownership-assertions
     self.nixosModules.etke-cc
     self.nixosModules.fsflip
@@ -39,6 +56,7 @@ in
     self.nixosModules.monfree
     self.nixosModules.nginx
     self.nixosModules.nginx-nixos-proxy-cache
+    self.nixosModules.nix-grpc
     self.nixosModules.nix-sandbox-ld
     self.nixosModules.nix-settings
     self.nixosModules.nixpkgs
@@ -49,6 +67,7 @@ in
     self.nixosModules.print-vm
     self.nixosModules.rasdaemon
     self.nixosModules.saned
+    self.nixosModules.sleep-inhibitors
     self.nixosModules.smartd
     self.nixosModules.ssh
     self.nixosModules.starrs-gate
