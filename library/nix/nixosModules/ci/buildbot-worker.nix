@@ -35,7 +35,7 @@ let
 
   buildbotCommonVars = config.clan.core.vars.generators.${buildbotCommon};
   buildbotWorkerVars = config.clan.core.vars.generators.${buildbotWorkerPassword cfg.name};
-  inherit (config.lib.clan-destiny.ci-deploy-agent) mkKeyGenerator;
+  inherit (config.lib.clan-destiny.ci-deploy-keys) mkKeyGenerator;
 
   # The worker trusts only the certificate authority of the clan, not the
   # system trust store, so it cannot send its password to another server.

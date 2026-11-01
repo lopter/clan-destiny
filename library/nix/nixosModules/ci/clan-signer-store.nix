@@ -33,7 +33,7 @@ let
   inventory = self.lib.inventory;
   ownership = self.lib.ci.ownership;
   cfgEvaluator = config.lib.clan-destiny.ci-clan-evaluator;
-  inherit (config.lib.clan-destiny.ci-deploy-agent) publicKeyOf;
+  inherit (config.lib.clan-destiny.ci-deploy-keys) publicKeyOf;
   inherit (config.lib.clan-destiny) usergroups;
   inherit (config.networking) hostName;
   inherit (pkgs.stdenv.hostPlatform) system;

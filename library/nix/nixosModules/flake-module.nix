@@ -31,6 +31,7 @@
     ci-clan-signer = ./ci/clan-signer.nix;
     ci-clan-signer-store = ./ci/clan-signer-store.nix;
     ci-deploy-agent = ./ci/deploy-agent.nix;
+    ci-deploy-keys = ./ci/deploy-keys.nix;
     ci-git-credential = ./ci/git-credential.nix;
     ci-gitolite-hook = ./ci/gitolite-hook.nix;
     ci-harmonia = ./ci/harmonia.nix;

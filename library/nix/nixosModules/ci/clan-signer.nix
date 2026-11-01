@@ -40,7 +40,7 @@ let
   generators = self.lib.ci.generators;
   cfgGitCredential = config.lib.clan-destiny.ci-git-credential;
   cfgSignerStore = config.lib.clan-destiny.ci-clan-signer-store;
-  inherit (config.lib.clan-destiny.ci-deploy-agent) publicKeyOf mkKeyGenerator;
+  inherit (config.lib.clan-destiny.ci-deploy-keys) publicKeyOf mkKeyGenerator;
   inherit (self.inputs.destiny-core.lib) attrsToEnvironmentString;
   inherit (config.clan-destiny.typed-tags) knownHosts;
   inherit (config.lib.clan-destiny) usergroups;
