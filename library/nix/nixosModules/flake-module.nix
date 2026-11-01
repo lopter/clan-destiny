@@ -25,6 +25,7 @@
     # The continuous integration modules, in `ci/`. The flat attribute set
     # keeps the `ci-` prefix in the names. A registration does not import a
     # module: also add each one to the imports of `shared.nix`.
+    ci-deploy-agent = ./ci/deploy-agent.nix;
     ci-git-credential = ./ci/git-credential.nix;
     ci-ownership-assertions = ./ci/ownership-assertions.nix;
     containers = ./containers.nix;
