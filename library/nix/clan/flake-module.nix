@@ -29,6 +29,7 @@ in
       # flake — notably `self.lib.backups` — is available at the service
       # level, not just inside the deferred machine modules.
       etke-cc = lib.modules.importApply ../clanServices/etke-cc/default.nix { inherit self; };
+      ownership = ../clanServices/ownership/default.nix;
       postgres = lib.modules.importApply ../clanServices/postgres/default.nix { inherit self; };
       remote-builder = ../clanServices/remote-builder/default.nix;
     };
@@ -58,6 +59,29 @@ in
         roles.default.settings = {
           user = "root";
           prompt = false;
+        };
+      };
+
+      # One row for each machine of the clan. No machine has an owner yet, so
+      # each row sets only `system`, the `nixpkgs.hostPlatform` of the machine.
+      ownership = {
+        module = {
+          name = "ownership";
+          input = "self";
+        };
+        roles.machine.machines = {
+          lady-3jane.settings.system = "x86_64-linux";
+          nsrv-cdg-jellicent.settings.system = "x86_64-linux";
+          nsrv-cfr-scylla.settings.system = "x86_64-linux";
+          nsrv-cfr2-mulogo.settings.system = "x86_64-linux";
+          nsrv-sfo-ashpool.settings.system = "x86_64-linux";
+          nsrv-sfo-jaguar.settings.system = "x86_64-linux";
+          nsrv-sfo-quark.settings.system = "x86_64-linux";
+          rpi-cdg-hass.settings.system = "aarch64-linux";
+          straylight.settings.system = "aarch64-linux";
+          straylight-darwin.settings.system = "aarch64-darwin";
+          watson.settings.system = "x86_64-linux";
+          wks-sfo-wintermute.settings.system = "x86_64-linux";
         };
       };
 

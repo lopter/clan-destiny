@@ -16,6 +16,10 @@
   # The resolved view of the clan inventory. It is the only reader of
   # `self.clan._services`.
   flake.lib.inventory = import ./inventory.nix { inherit lib self; };
+  # The generator names and the ownership table of the continuous integration
+  # modules. Define it here: flake-parts accepts only one definition of
+  # `flake.lib`.
+  flake.lib.ci = import ./ci { inherit lib inputs self; };
   flake.lib.mkSyncthingInitIgnoreService = (import ./mkSyncthingInitIgnoreService.nix) lib;
   # Generate a locally-administered unicast MAC address deterministically from
   # a hostname and the name of the host interface the virtual interface is

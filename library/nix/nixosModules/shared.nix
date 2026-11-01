@@ -28,6 +28,7 @@ in
     self.nixosModules.battery-charge-limit
     self.nixosModules.certbot-vault
     self.nixosModules.certbot-vault-agent
+    self.nixosModules.ci-ownership-assertions
     self.nixosModules.etke-cc
     self.nixosModules.fsflip
     self.nixosModules.hass-pam-authenticate
