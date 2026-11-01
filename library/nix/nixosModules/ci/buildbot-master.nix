@@ -27,10 +27,10 @@
 let
   cfg = config.clan-destiny.ci.buildbot-master;
   ownership = self.lib.ci.ownership;
-  cfgSigner = config.lib.clan-destiny.ci.clan-signer;
-  cfgEvaluator = config.lib.clan-destiny.ci.clan-evaluator;
-  cfgBuildbotWorker = config.lib.clan-destiny.ci.buildbot-worker;
-  inherit (config.lib.clan-destiny.ci.deploy-agent) mkKeyGenerator;
+  cfgSigner = config.lib.clan-destiny.ci-clan-signer;
+  cfgEvaluator = config.lib.clan-destiny.ci-clan-evaluator;
+  cfgBuildbotWorker = config.lib.clan-destiny.ci-buildbot-worker;
+  inherit (config.lib.clan-destiny.ci-deploy-agent) mkKeyGenerator;
   inherit (config.lib.clan-destiny) ports typed-tags usergroups;
   generators = self.lib.ci.generators;
   inherit (config.clan-destiny.typed-tags) interfacesByRole knownHosts;

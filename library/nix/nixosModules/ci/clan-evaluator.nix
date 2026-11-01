@@ -30,7 +30,7 @@
 let
   cfg = config.clan-destiny.ci.clan-evaluator;
   ownership = self.lib.ci.ownership;
-  cfgGitCredential = config.lib.clan-destiny.ci.git-credential;
+  cfgGitCredential = config.lib.clan-destiny.ci-git-credential;
   inherit (config.lib.clan-destiny) usergroups;
   inherit (pkgs.stdenv.hostPlatform) system;
   destiny-core' = self.inputs.destiny-core.packages.${system};
@@ -210,7 +210,7 @@ in
 
   config = lib.mkMerge [
     {
-      lib.clan-destiny.ci.clan-evaluator = {
+      lib.clan-destiny.ci-clan-evaluator = {
         inherit recordsDir socketPath timeouts;
         recordsGroup = cfg.signerGroup;
       };

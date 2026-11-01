@@ -38,9 +38,9 @@ let
   cfg = config.clan-destiny.ci.clan-signer;
   ownership = self.lib.ci.ownership;
   generators = self.lib.ci.generators;
-  cfgGitCredential = config.lib.clan-destiny.ci.git-credential;
-  cfgSignerStore = config.lib.clan-destiny.ci.clan-signer-store;
-  inherit (config.lib.clan-destiny.ci.deploy-agent) publicKeyOf mkKeyGenerator;
+  cfgGitCredential = config.lib.clan-destiny.ci-git-credential;
+  cfgSignerStore = config.lib.clan-destiny.ci-clan-signer-store;
+  inherit (config.lib.clan-destiny.ci-deploy-agent) publicKeyOf mkKeyGenerator;
   inherit (self.inputs.destiny-core.lib) attrsToEnvironmentString;
   inherit (config.clan-destiny.typed-tags) knownHosts;
   inherit (config.lib.clan-destiny) usergroups;
@@ -265,7 +265,7 @@ in
   config = lib.mkMerge [
     {
       # The account that the master connects to.
-      lib.clan-destiny.ci.clan-signer = {
+      lib.clan-destiny.ci-clan-signer = {
         inherit user;
       };
     }

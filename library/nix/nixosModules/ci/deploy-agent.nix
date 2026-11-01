@@ -251,7 +251,7 @@ in
         }
       ];
 
-      lib.clan-destiny.ci.deploy-agent = {
+      lib.clan-destiny.ci-deploy-agent = {
         inherit publicKeyOf;
 
         # The ed25519 keypair generator of the module that holds the private

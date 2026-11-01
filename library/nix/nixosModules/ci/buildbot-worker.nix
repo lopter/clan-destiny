@@ -35,7 +35,7 @@ let
 
   buildbotCommonVars = config.clan.core.vars.generators.${buildbotCommon};
   buildbotWorkerVars = config.clan.core.vars.generators.${buildbotWorkerPassword cfg.name};
-  inherit (config.lib.clan-destiny.ci.deploy-agent) mkKeyGenerator;
+  inherit (config.lib.clan-destiny.ci-deploy-agent) mkKeyGenerator;
 
   # The worker trusts only the certificate authority of the clan, not the
   # system trust store, so it cannot send its password to another server.
@@ -215,7 +215,7 @@ in
   config = lib.mkMerge [
     {
       # The generator definitions that the master also uses.
-      lib.clan-destiny.ci.buildbot-worker = {
+      lib.clan-destiny.ci-buildbot-worker = {
 
         # The master and the worker need the same password, so the generator
         # is shared and named after the worker.
@@ -291,9 +291,9 @@ in
       };
 
       clan.core.vars.generators = {
-        ${buildbotCommon} = config.lib.clan-destiny.ci.buildbot-worker.caGenerator;
+        ${buildbotCommon} = config.lib.clan-destiny.ci-buildbot-worker.caGenerator;
         ${buildbotWorkerPassword cfg.name} =
-          config.lib.clan-destiny.ci.buildbot-worker.mkPasswordGenerator cfg.user;
+          config.lib.clan-destiny.ci-buildbot-worker.mkPasswordGenerator cfg.user;
         # The private half of the key that can only pin a garbage collection
         # root on a cache host. A compromise of the master reaches this
         # account, so this key must not do more.

@@ -32,8 +32,8 @@ let
   generators = self.lib.ci.generators;
   inventory = self.lib.inventory;
   ownership = self.lib.ci.ownership;
-  cfgEvaluator = config.lib.clan-destiny.ci.clan-evaluator;
-  inherit (config.lib.clan-destiny.ci.deploy-agent) publicKeyOf;
+  cfgEvaluator = config.lib.clan-destiny.ci-clan-evaluator;
+  inherit (config.lib.clan-destiny.ci-deploy-agent) publicKeyOf;
   inherit (config.lib.clan-destiny) usergroups;
   inherit (config.networking) hostName;
   inherit (pkgs.stdenv.hostPlatform) system;
@@ -113,7 +113,7 @@ in
   config = lib.mkMerge [
     {
       # The signer module reads the account name.
-      lib.clan-destiny.ci.clan-signer-store = {
+      lib.clan-destiny.ci-clan-signer-store = {
         inherit user;
       };
     }

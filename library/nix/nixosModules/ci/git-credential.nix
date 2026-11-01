@@ -85,7 +85,7 @@ in
 
   config = lib.mkMerge [
     {
-      lib.clan-destiny.ci.git-credential = {
+      lib.clan-destiny.ci-git-credential = {
         inherit environment sshCommand;
         inherit generator;
         inherit (cfg) group;
