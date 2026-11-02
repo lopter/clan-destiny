@@ -9,10 +9,6 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  clan-destiny = {
-    nginx.nixos-proxy-cache.enable = true;
-  };
-
   hardware.fancontrol.enable = true;
   hardware.fancontrol.config = ''
     INTERVAL=10
