@@ -30,9 +30,6 @@ in
     ];
 
     boot = {
-      # Next setting is also set to true by clan-core, note that it
-      # cannot be used if booting off a RAID array managed with md.
-      initrd.systemd.enable = true;
       # Generate pkiBundle with:
       #
       # sudo mkdir /etc/secureboot
