@@ -21,7 +21,7 @@
     # destiny-core.url = "git+file:///Users/kal/projs/destiny-core/wip";
     # destiny-core.url = "git+file:///stash/home/kal/cu/projs/destiny-core/wip";
 
-    destiny-config.url = "git+ssh://gitolite@gitolite.kalessin.fr/louis/destiny-config?ref=wip";
+    destiny-config.url = "git+ssh://gitolite@gitolite.kalessin.fr/destiny-config?ref=wip";
     # destiny-config.url = "git+file:///Users/kal/projs/destiny-config";
     # destiny-config.url = "git+file:///stash/home/kal/cu/projs/destiny-config";
     destiny-config.inputs.nixpkgs.follows = "nixpkgs";
