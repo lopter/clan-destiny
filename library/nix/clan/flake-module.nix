@@ -131,6 +131,7 @@ in
           "rpi-cdg-hass"
           "nsrv-cfr2-mulogo"
           "straylight"
+          "watson"
           "wks-sfo-wintermute"
         ];
         mkMachine =
