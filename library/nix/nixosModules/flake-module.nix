@@ -26,7 +26,6 @@
     etke-cc = ./etke-cc.nix;
     fonts = ./fonts.nix;
     fsflip = ./fsflip.nix;
-    game-streaming = ./game-streaming.nix;
     gaming = ./gaming.nix;
     hass-pam-authenticate = ./hass-pam-authenticate.nix;
     home-kal = ./home-kal.nix;

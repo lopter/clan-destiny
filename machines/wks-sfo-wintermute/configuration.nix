@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 {
+  pkgs,
   self,
   ...
 }:
@@ -15,13 +16,14 @@ let
 in
 {
   imports = [
+    ./game-streaming.nix
+
     self.nixosModules.home-kal
     self.nixosModules.home-kal-linux
     self.nixosModules.gaming
-    self.nixosModules.game-streaming
   ];
 
-  # boot.kernelPackages = pkgs.linuxPackages_zen;
+  boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_2;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.enable = !enableSecureBoot;
   boot.lanzaboote.enable = enableSecureBoot;
@@ -35,7 +37,7 @@ in
       users = [ "kal" ];
     };
     gameStreaming = {
-      enable = true;
+      enable = false;
       # Pin Sunshine's KMS capture to DP-1, the EDID-forced 2560x1600 output
       # (Sunshine log: `Monitor 1 is DP-1: LNX WQXGA_60`). The value is the monitor
       # *index* "1", not the connector name -- Sunshine parses output_name as an
