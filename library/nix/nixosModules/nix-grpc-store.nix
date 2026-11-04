@@ -22,20 +22,20 @@
   ...
 }:
 let
-  cfg = config.clan-destiny.nix-grpc;
+  cfg = config.clan-destiny.nix-grpc-store;
   inherit (config.lib.clan-destiny) ports typed-tags;
   inherit (config.clan-destiny.typed-tags) interfacesByRole;
 
-  commonGeneratorName = "clan-destiny-nix-grpc-common";
-  certGeneratorName = "clan-destiny-nix-grpc";
+  commonGeneratorName = "clan-destiny-nix-grpc-store-common";
+  certGeneratorName = "clan-destiny-nix-grpc-store";
 
-  nixGrpcCommonVars = config.clan.core.vars.generators.${commonGeneratorName};
-  nixGrpcVars = config.clan.core.vars.generators.${certGeneratorName};
+  commonVars = config.clan.core.vars.generators.${commonGeneratorName};
+  certVars = config.clan.core.vars.generators.${certGeneratorName};
 
   inhibitUnit = "nix-grpc-daemon-inhibit-sleep";
 in
 {
-  options.clan-destiny.nix-grpc = {
+  options.clan-destiny.nix-grpc-store = {
     certificateOwner = lib.mkOption {
       description = ''
         The account that reads the private key of this host: the build
@@ -114,7 +114,7 @@ in
           prompts.tlsCaCert = {
             persist = true;
             type = "multiline";
-            description = "The nix-grpc certificate authority certificate (PEM).";
+            description = "The nix-grpc-store certificate authority certificate (PEM).";
           };
         };
         ${certGeneratorName} = {
@@ -126,12 +126,12 @@ in
           prompts.tlsCert = {
             persist = true;
             type = "multiline";
-            description = "This host's nix-grpc certificate (PEM, ECDSA P-256).";
+            description = "This host's nix-grpc-store certificate (PEM, ECDSA P-256).";
           };
           prompts.tlsKey = {
             persist = true;
             type = "multiline";
-            description = "This host's nix-grpc private key (PEM).";
+            description = "This host's nix-grpc-store private key (PEM).";
           };
         };
       };
@@ -148,8 +148,8 @@ in
 
       systemd.services = lib.genAttrs cfg.client.units (_unit: {
         environment = {
-          NIX_GRPC_CLIENT_CERT = nixGrpcVars.files.tlsCert.path;
-          NIX_GRPC_CLIENT_KEY = nixGrpcVars.files.tlsKey.path;
+          NIX_GRPC_CLIENT_CERT = certVars.files.tlsCert.path;
+          NIX_GRPC_CLIENT_KEY = certVars.files.tlsKey.path;
         };
       });
     })
@@ -165,9 +165,9 @@ in
         roles = [ "scheduler" ];
         idleTimeout = cfg.receiver.idleTimeoutSec;
         tls = {
-          certFile = nixGrpcVars.files.tlsCert.path;
-          keyFile = nixGrpcVars.files.tlsKey.path;
-          clientCaFile = nixGrpcCommonVars.files.tlsCaCert.path;
+          certFile = certVars.files.tlsCert.path;
+          keyFile = certVars.files.tlsKey.path;
+          clientCaFile = commonVars.files.tlsCaCert.path;
         };
         accessRules = [
           {
@@ -190,7 +190,7 @@ in
       # readiness and watchdog messages of the daemon would come from another
       # process. This unit runs as root, so the daemon account needs no grant.
       systemd.services.${inhibitUnit} = lib.mkIf cfg.receiver.inhibitSleep {
-        description = "Keep this host awake while the nix-grpc daemon has work";
+        description = "Keep this host awake while the nix-grpc-store daemon has work";
         bindsTo = [ "nix-grpc-daemon.service" ];
         after = [ "nix-grpc-daemon.service" ];
         wantedBy = [ "nix-grpc-daemon.service" ];
