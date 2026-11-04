@@ -86,11 +86,11 @@ let
 
   python = cfg.package.pythonModule;
 
-  # Without the zone caches, the cache status of every job is "not built", and
-  # this host rebuilds the fleet with no visible error.
-  zoneCacheUrls = map (name: "http://${name}/") (
-    lib.unique (map ownership.buildCacheOf ownership.zones)
-  );
+  # The cache of the zone of this host only. A closure that this host no
+  # longer has comes from this cache, from the upstream cache, or from a
+  # build, and never over the link to another zone. The cache status of a job
+  # gates no step, so the other zone caches change only the log.
+  zoneCacheUrl = "http://${ownership.buildCacheOf (ownership.zoneOf hostName)}/";
 in
 {
   options.clan-destiny.ci.buildbot-worker = {
@@ -257,8 +257,8 @@ in
         # Set the caches for the whole system. For an untrusted client, the
         # daemon filters the substituters of a command, and it ignores the
         # signature settings without an error.
-        substituters = zoneCacheUrls;
-        trusted-substituters = zoneCacheUrls;
+        substituters = [ zoneCacheUrl ];
+        trusted-substituters = [ zoneCacheUrl ];
         min-free = cfg.minFreeBytes;
         max-free = cfg.maxFreeBytes;
       };
