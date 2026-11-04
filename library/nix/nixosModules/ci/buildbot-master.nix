@@ -379,13 +379,33 @@ in
 
     package = lib.mkOption {
       description = ''
-        The buildbot package of the master. It must contain the web
-        application: buildbot finds the interface through an entry point
-        group, and the configuration package registers none.
+        The buildbot package of the master, without plugins. The configuration
+        package depends on the same package as a Python module, thus the Python
+        environment of the master contains it once. Do not use
+        `buildbot-full`: it links the files of the application build, which is
+        a different store path, and the environment refuses the conflict.
       '';
       type = lib.types.package;
-      default = pkgs.buildbot-full;
-      defaultText = lib.literalExpression "pkgs.buildbot-full";
+      default = pkgs.buildbot;
+      defaultText = lib.literalExpression "pkgs.buildbot";
+    };
+
+    plugins = lib.mkOption {
+      description = ''
+        The web plugins of the master. buildbot finds the web interface
+        through an entry point group, and the configuration package registers
+        none. `initialize()` enables the waterfall, console and grid views.
+      '';
+      type = with lib.types; listOf package;
+      default = with pkgs.buildbot-plugins; [
+        www
+        waterfall-view
+        console-view
+        grid-view
+      ];
+      defaultText = lib.literalExpression ''
+        with pkgs.buildbot-plugins; [ www waterfall-view console-view grid-view ]
+      '';
     };
 
     configPackage = lib.mkOption {
@@ -834,7 +854,7 @@ in
         group = user;
         home = "/var/lib/${user}";
         inherit dbUrl;
-        pythonPackages = _pythonPackages: [ cfg.configPackage ];
+        pythonPackages = _pythonPackages: [ cfg.configPackage ] ++ cfg.plugins;
         # The default is `git`, but nothing runs git on this host.
         packages = [ ];
       };
