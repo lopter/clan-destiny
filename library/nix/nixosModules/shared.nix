@@ -42,6 +42,7 @@ in
     self.nixosModules.ci-clan-evaluator
     self.nixosModules.ci-clan-signer
     self.nixosModules.ci-clan-signer-store
+    self.nixosModules.ci-deploy-agent
     self.nixosModules.ci-deploy-keys
     self.nixosModules.ci-git-credential
     self.nixosModules.ci-gitolite-hook
