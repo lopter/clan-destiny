@@ -280,6 +280,10 @@ in
           pkgs.git
           pkgs.openssh
         ];
+        # The git credential, and no system or global git configuration. The
+        # signer uses the same environment. Passed here rather than through
+        # `serviceConfig` to avoid quoting & splitting issues.
+        environment = cfgGitCredential.environment;
         serviceConfig = {
           ExecStart = "${cfg.package}/bin/clan-destiny-evaluator serve";
           Environment = [
@@ -297,10 +301,7 @@ in
             "XDG_STATE_HOME=${emptyConfig}"
             # The git clones and the caches of nix.
             "XDG_CACHE_HOME=%C/${user}"
-          ]
-          # The git credential, and no system or global git configuration.
-          # The signer uses the same environment.
-          ++ lib.mapAttrsToList (n: v: "${n}=${v}") cfgGitCredential.environment;
+          ];
           LoadCredential = [ "config:${configFile}" ];
           User = user;
           Group = user;
