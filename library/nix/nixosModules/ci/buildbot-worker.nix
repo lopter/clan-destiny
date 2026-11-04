@@ -26,7 +26,6 @@
 let
   cfg = config.clan-destiny.ci.buildbot-worker;
   ownership = self.lib.ci.ownership;
-  cfgHarmonia = config.clan-destiny.ci.harmonia;
   inherit (config.lib.clan-destiny) ports usergroups;
   inherit (config.networking) hostName;
 
@@ -87,8 +86,10 @@ let
 
   python = cfg.package.pythonModule;
 
-  zoneCacheUrls = lib.filter (url: url != null) (
-    map (receiver: cfgHarmonia.urlByReceiver.${receiver} or null) ownership.receivers
+  # Without the zone caches, the cache status of every job is "not built", and
+  # this host rebuilds the fleet with no visible error.
+  zoneCacheUrls = map (name: "http://${name}/") (
+    lib.unique (map ownership.buildCacheOf ownership.zones)
   );
 in
 {
@@ -246,21 +247,6 @@ in
     }
 
     (lib.mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = zoneCacheUrls != [ ];
-          message = ''
-            clan-destiny.ci.buildbot-worker: no zone cache is configured, so the
-            cache status of every job would come back as not built and this
-            host would rebuild the fleet with no visible error. A per
-            invocation substituter list cannot fix it: an untrusted nix client
-            has its own list filtered against the daemon's, possibly down to
-            nothing, with only a warning. Set
-            `clan-destiny.ci.harmonia.urlByReceiver`.
-          '';
-        }
-      ];
-
       clan-destiny.sleep-inhibitors.enable = cfg.inhibitSleep;
 
       nix.settings = {

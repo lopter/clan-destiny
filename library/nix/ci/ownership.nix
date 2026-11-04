@@ -19,6 +19,7 @@
 # - `byPolicy`: signed policy -> { refRule, machines };
 # - `zoneOf`, `receiverOf <machine>`, `zoneMachinesOf <receiver>`: the zones
 #   and their cache hosts;
+# - `buildCacheOf <zone>`: the DNS name of the zone cache of a zone;
 # - `keyVersionsOf <policy>`: the versions of the key of a policy;
 # - `liveKeysOf`, `integrityKeysOf`, `acceptedKeysOf`,
 #   `integrityTrustedPublicKeys`: the public halves of the policy keys;
@@ -30,6 +31,7 @@
 }:
 let
   inherit (inputs.destiny-core.lib) zoneFromHostname;
+  inherit (inputs.destiny-config.lib) tailnetDomain;
   inventoryLib = self.lib.inventory;
   generators = self.lib.ci.generators;
   clanLib = inputs.clan-core.clanLib;
@@ -183,6 +185,23 @@ let
       zone = zoneOf machine;
     in
     if zone == null then null else receiverOfZone zone;
+
+  # The name of the zone cache of a zone. The name carries the zone of the
+  # receiver, so the zones without a receiver of their own use the name of the
+  # zone that serves them. The zone cache listens on the tailnet addresses
+  # of the receiver only.
+  buildCacheOf =
+    zone:
+    let
+      receiver = receiverOfZone zone;
+    in
+    if receiver == null then
+      throw (
+        "clan-destiny.ci.ownership: the zone ${toString zone} has no receiver in "
+        + "`zoneReceivers`, so it has no zone cache to name."
+      )
+    else
+      "build-cache-${zoneOf receiver}.${tailnetDomain}";
 
   # A buildable machine with no receiver is an assertion. It is also kept out
   # of this list, so that the default of the deploy agent `enable` does not
@@ -340,6 +359,7 @@ in
     acceptedKeysOf
     adminBranch
     adminPolicy
+    buildCacheOf
     buildHost
     buildableMachines
     buildableSystems

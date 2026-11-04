@@ -30,7 +30,6 @@
 let
   cfg = config.clan-destiny.ci.deploy-agent;
   ownership = self.lib.ci.ownership;
-  cfgHarmonia = config.clan-destiny.ci.harmonia;
   inherit (config.lib.clan-destiny) usergroups;
   inherit (config.networking) hostName;
   inherit (pkgs.stdenv.hostPlatform) system;
@@ -52,7 +51,8 @@ let
   isReceiver = ownership.isReceiver hostName;
 
   receiver = ownership.receiverOf hostName;
-  zoneCacheUrl = if receiver == null then null else cfgHarmonia.urlByReceiver.${receiver} or null;
+  zoneCacheUrl =
+    if receiver == null then null else "http://${ownership.buildCacheOf (ownership.zoneOf hostName)}/";
   # The store of a cache host is its zone cache, so it is not its own
   # substituter.
   servesItself = receiver == hostName;
@@ -243,9 +243,9 @@ in
           message = ''
             clan-destiny.ci.deploy-agent: ${hostName} names no cache for the
             closure check. A path this machine built before it was ever
-            deployed to would then be refused rather than vouched for. Set
-            `clan-destiny.ci.harmonia.urlByReceiver` for ${toString receiver}, or
-            name a cache in `clan-destiny.ci.deploy-agent.substituters`.
+            deployed to would then be refused rather than vouched for. Name a
+            cache in `clan-destiny.ci.deploy-agent.substituters`, or remove the
+            setting to use the zone cache of ${toString receiver}.
           '';
         }
       ];

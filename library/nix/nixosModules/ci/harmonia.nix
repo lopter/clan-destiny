@@ -24,7 +24,11 @@ let
   cfg = config.clan-destiny.ci.harmonia;
   cfgDeployAgent = config.clan-destiny.ci.deploy-agent;
   ownership = self.lib.ci.ownership;
-  inherit (config.networking) domain hostName;
+  inherit (config.networking) hostName;
+
+  # The machines of the zone and the build host read the same name from
+  # `ownership.buildCacheOf`.
+  serverName = ownership.buildCacheOf (ownership.zoneOf hostName);
 
   # Do not put the socket in `/run/harmonia`. That directory is the
   # `RuntimeDirectory` of the service, and systemd removes it when the service
@@ -37,28 +41,6 @@ in
 {
   options.clan-destiny.ci.harmonia = {
     enable = lib.mkEnableOption "the zone cache on this host";
-
-    urlByReceiver = lib.mkOption {
-      description = ''
-        The cache URL of each receiver, keyed by the machine name of the
-        receiver. Use plain HTTP on the tailnet: a client checks the
-        signatures, not a certificate. Every machine reads this value, so set
-        it on the whole fleet.
-      '';
-      type = with lib.types; attrsOf nonEmptyStr;
-      default = { };
-    };
-
-    serverName = lib.mkOption {
-      description = ''
-        The name of this cache. The name carries the zone and not the host,
-        so the substituters do not change when the cache moves to another host
-        of the zone.
-      '';
-      type = lib.types.nonEmptyStr;
-      default = "build-cache-${ownership.zoneOf hostName}.${domain}";
-      defaultText = lib.literalMD "`build-cache-<zone>.<domain>`";
-    };
 
     listenAddresses = lib.mkOption {
       description = "The addresses of the cache, which are the tailnet addresses of this host.";
@@ -118,13 +100,13 @@ in
         '';
       }
       {
-        assertion = cfg.urlByReceiver ? ${hostName};
+        assertion = ownership.isReceiver hostName;
         message = ''
-          clan-destiny.ci.harmonia: this host serves a zone cache but names no URL
-          for itself in `clan-destiny.ci.harmonia.urlByReceiver`, so the machines
-          of its zone would have no substituter and the deploy agent would
-          refuse a path it had built before it was deployed to. Add an entry
-          for ${hostName}.
+          clan-destiny.ci.harmonia: ${hostName} is not the receiver of a zone in
+          `zoneReceivers` (library/nix/ci/ownership.nix), so no machine uses
+          its zone cache and the build host copies nothing to it. Make
+          ${hostName} the receiver of its zone in `zoneReceivers`, or disable
+          the zone cache here.
         '';
       }
     ];
@@ -162,7 +144,7 @@ in
     # Two collectors would race.
     nix.gc.automatic = false;
 
-    services.nginx.virtualHosts.${cfg.serverName} = {
+    services.nginx.virtualHosts.${serverName} = {
       listen = map (addr: {
         inherit addr;
         port = 80;
