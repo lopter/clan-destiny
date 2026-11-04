@@ -53,8 +53,10 @@ in
   manifest.readme = builtins.readFile ./README.md;
   manifest.categories = [ "System" ];
 
-  manifest.constraints.roles.${backupsLib.receiverRoleName}.minMachines = 1;
-  manifest.constraints.roles.${backupsLib.receiverRoleName}.maxMachines = 1;
+  manifest.constraints.roles.${backupsLib.receiverRoleName} = {
+    minMachines = 1;
+    maxMachines = 1;
+  };
 
   roles.server = {
     description = ''

@@ -30,8 +30,10 @@ in
 
   manifest.constraints.roles.host.minMachines = 1;
   manifest.constraints.roles.host.maxMachines = 1;
-  manifest.constraints.roles.${backupsLib.receiverRoleName}.minMachines = 1;
-  manifest.constraints.roles.${backupsLib.receiverRoleName}.maxMachines = 1;
+  manifest.constraints.roles.${backupsLib.receiverRoleName} = {
+    minMachines = 1;
+    maxMachines = 1;
+  };
 
   roles.host = {
     description = ''
