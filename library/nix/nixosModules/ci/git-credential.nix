@@ -36,6 +36,8 @@ let
     "-o BatchMode=yes"
     "-o StrictHostKeyChecking=yes"
     "-o UserKnownHostsFile=${cfg.knownHostsFile}"
+    # Ensure `cfg.knownHostsFile` is the only being honored:
+    "-o GlobalKnownHostsFile=/dev/null"
     "-o ConnectTimeout=${toString cfg.connectTimeoutSec}"
   ];
 
