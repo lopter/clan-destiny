@@ -31,6 +31,8 @@ let
   cfgEvaluator = config.lib.clan-destiny.ci-clan-evaluator;
   cfgBuildbotWorker = config.lib.clan-destiny.ci-buildbot-worker;
   inherit (config.lib.clan-destiny.ci-deploy-keys) mkKeyGenerator;
+  nixGrpcStore = config.lib.clan-destiny.nix-grpc-store;
+  cfgNixGrpcStore = config.clan-destiny.nix-grpc-store;
   inherit (config.lib.clan-destiny) ports typed-tags usergroups;
   generators = self.lib.ci.generators;
   inherit (config.clan-destiny.typed-tags) interfacesByRole knownHosts;
@@ -77,8 +79,9 @@ let
     in
     {
       inherit receiver;
-      # The full store URI, so that only Nix knows the port.
-      store = "grpc://${targetOf receiver}:${toString ports.nixGrpc}";
+      # The full store URI, so that only Nix knows the port and the
+      # certificate authority of the receiver.
+      store = "grpc://${targetOf receiver}:${toString ports.nixGrpc}?ca-cert=${nixGrpcStore.caCertPath}";
     };
 
   machineRow = machine: {
@@ -706,6 +709,16 @@ in
             clan-destiny.ci.buildbot-master: the worker host ${cfg.worker.host} is
             not a machine of this clan, so no signing policy would ever name it
             and it would build nothing. Name the build host.
+          '';
+        }
+        {
+          assertion = cfgNixGrpcStore.client.enable || cfgNixGrpcStore.receiver.enable;
+          message = ''
+            clan-destiny.ci.buildbot-master: ${hostName} declares no
+            nix-grpc-store generator, so the master has no path for the
+            certificate authority that the copy step checks each receiver
+            against. Enable `clan-destiny.nix-grpc-store.receiver` or
+            `clan-destiny.nix-grpc-store.client` on this host.
           '';
         }
         {

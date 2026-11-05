@@ -104,6 +104,10 @@ in
   };
 
   config = lib.mkMerge [
+    {
+      lib.clan-destiny.nix-grpc-store.caCertPath = commonVars.files.tlsCaCert.path;
+    }
+
     (lib.mkIf (cfg.client.enable || cfg.receiver.enable) {
       clan.core.vars.generators = {
         # The toolbelt writes these files, so the generators have hidden
@@ -152,6 +156,11 @@ in
           NIX_GRPC_CLIENT_KEY = certVars.files.tlsKey.path;
         };
       });
+
+      # The store URI is sent by the master to the worker (aka clients of
+      # nix-grpc-store), since nothing on the client refers this path the nix
+      # reference scanner cannot pick it up and we need an explicit dependency:
+      system.extraDependencies = [ commonVars.files.tlsCaCert.path ];
     })
 
     (lib.mkIf cfg.receiver.enable {
