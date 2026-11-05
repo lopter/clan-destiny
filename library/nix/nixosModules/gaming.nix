@@ -55,12 +55,15 @@ let
   #   clan-destiny-games-run gamescope -W 2560 -H 1440 -f --mangoapp -- gamemoderun
   # When `numaIsolation` is off, games.slice isn't a declared unit, so we just
   # exec the command directly -- the wrapper stays a no-op rather than spawning
-  # an unconfigured transient slice.
+  # an unconfigured transient slice. Ask the manager for the LoadState instead
+  # of `systemctl cat`: the latter reads the unit file locally, and launchers
+  # running in an FHS env (Heroic, Lutris) don't see the host's /etc/systemd.
   gamesRun = pkgs.writeShellApplication {
     name = "clan-destiny-games-run";
     runtimeInputs = [ pkgs.systemd ];
     text = ''
-      if systemctl --user cat games.slice >/dev/null 2>&1; then
+      load_state=$(systemctl --user show games.slice -p LoadState --value 2>/dev/null || true)
+      if [ "$load_state" = "loaded" ]; then
         exec systemd-run --user --slice=games.slice --scope -- "$@"
       fi
       echo "games-run: games.slice not configured; running without NUMA isolation" >&2
