@@ -350,7 +350,11 @@ in
           # A build that uses all the memory must not stop the worker. Else
           # the master sees a lost worker instead of a failed build.
           OOMPolicy = "continue";
-          Restart = "on-failure";
+          # When the master refuses its login, the worker exits with status 0,
+          # and `on-failure` would leave it stopped, so use `always` to try to
+          # reconnect to the master. Note that systemd does not restart a unit
+          # that it stopped itself, such as the stop before a suspend.
+          Restart = "always";
           RestartSec = "5s";
         };
         preStart = ''
