@@ -158,6 +158,7 @@ let
         copyMaxTimeSec
         activateMaxTimeSec
         registerRootMaxTimeSec
+        addSignaturesMaxTimeSec
         probeMaxTimeSec
         ;
     };
@@ -559,6 +560,17 @@ in
           Null keeps the default of the package. Make it longer than the ssh
           connect timeout of 10 seconds, so that the ssh error comes first.
           The package refuses a value of 10 or less.
+        '';
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+      };
+      addSignaturesMaxTimeSec = lib.mkOption {
+        description = ''
+          The deadline of the step that adds the signatures of the build host
+          to the copies of a zone cache, in seconds. Null keeps the default of
+          the package. It covers the reads of the two stores and the request.
+          Make it longer than the ssh connect timeout of 10 seconds. The
+          package refuses a value of 10 or less.
         '';
         type = lib.types.nullOr lib.types.ints.positive;
         default = null;

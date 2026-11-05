@@ -25,6 +25,7 @@
 }:
 let
   cfg = config.clan-destiny.ci.buildbot-worker;
+  deployAgent = config.clan-destiny.ci.deploy-agent;
   ownership = self.lib.ci.ownership;
   inherit (config.lib.clan-destiny) ports usergroups;
   inherit (config.networking) hostName;
@@ -247,6 +248,19 @@ in
     }
 
     (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = deployAgent.enable;
+          message = ''
+            clan-destiny.ci.buildbot-worker: the deploy agent is not enabled
+            on ${hostName}. The pipeline runs its `reconcile-signatures` on
+            this host, to add the signatures of this store to the copies of a
+            zone cache that have none, and the integrity keys come from its
+            policy file.
+          '';
+        }
+      ];
+
       clan-destiny.sleep-inhibitors.enable = cfg.inhibitSleep;
 
       nix.settings = {
@@ -281,8 +295,9 @@ in
         ${buildbotWorkerPassword cfg.name} =
           config.lib.clan-destiny.ci-buildbot-worker.mkPasswordGenerator cfg.user;
         # The private half of the key that can only pin a garbage collection
-        # root on a cache host. A compromise of the master reaches this
-        # account, so this key must not do more.
+        # root on a cache host, and add there a signature that verifies. A
+        # compromise of the master reaches this account, so this key must not
+        # do more.
         ${generators.deployRegisterRootKey} = mkKeyGenerator cfg.user;
         # The private half of the key whose forced command is the signer. The
         # signer decides; this key holds no signing key.
@@ -309,11 +324,15 @@ in
           pkgs.openssh
           # `systemd-inhibit`, around the commands of the steps.
           pkgs.systemd
+          # `reconcile-signatures`, with the nix of this host.
+          deployAgent.package
         ]
         ++ cfg.extraPackages;
         environment = {
           PYTHONPATH = "${python.withPackages (_: [ cfg.package ])}/${python.sitePackages}";
           HOME = cfg.baseDir;
+          # The `--config` of the deploy agent, for its integrity keys.
+          CLAN_DESTINY_DEPLOY_AGENT_CONFIG = deployAgent.policyFile;
           # Do not set `NIX_REMOTE`. An empty value selects the local store,
           # and `store = auto` already selects the daemon.
           XDG_CACHE_HOME = "${cfg.baseDir}/.cache";

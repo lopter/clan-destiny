@@ -13,7 +13,11 @@
 #
 # Two keys reach the agent, each with its own forced command. The key that can
 # activate a system is not on the build host. The key of the build host can
-# only pin a garbage collection root on a cache host.
+# only pin a garbage collection root on a cache host, and add there a signature
+# that verifies with an integrity key.
+#
+# The build host also runs the agent as the worker user, to send the
+# signatures of its store to the copies of a cache host that have none.
 #
 # The agent keeps two key sets apart. The accepted keys are the live keys of
 # the policies of this machine, and they authorize an activation. The
@@ -201,6 +205,16 @@ in
       default = "clan-destiny-deploy";
     };
 
+    policyFile = lib.mkOption {
+      description = ''
+        The rendered and validated policy of this host, which the forced
+        commands read. On the build host, the worker gives it to
+        `reconcile-signatures` for the integrity keys.
+      '';
+      type = lib.types.path;
+      readOnly = true;
+    };
+
     unprivilegedHome = lib.mkOption {
       description = ''
         The home of the unprivileged account, mode 0700. nix writes its
@@ -215,6 +229,8 @@ in
 
   config = lib.mkMerge [
     {
+      clan-destiny.ci.deploy-agent.policyFile = policyFile;
+
       assertions = [
         {
           assertion = isReceiver -> cfg.enable;
@@ -252,6 +268,10 @@ in
 
       environment.systemPackages = [ cfg.package ];
 
+      # A fixed path for the operator. `clan-destiny buildbot
+      # repair-signatures` reads the integrity keys from it by default.
+      environment.etc."clan-destiny/deploy-agent.json".source = policyFile;
+
       # The daemon trusts the integrity keys. This lets the daemon store a
       # path. It does not authorize an activation: only the accepted keys of
       # the agent do.
@@ -286,6 +306,7 @@ in
           operations = [
             "ping"
             "register-root"
+            "add-signatures"
           ];
           publicKey = publicKeyOf deployRegisterRootKey;
         });
