@@ -164,6 +164,11 @@ in
       zpools = [ "${hostId}-system" ];
     };
     services.smartd.enable = true;
+
+    fsflip.zfs.datasets."${hostId}-system/goinfre" = {
+      mountpoint = "/stash/goinfre";
+      options.recordsize = "1M";
+    };
   };
 
   fileSystems =
