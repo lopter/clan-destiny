@@ -56,7 +56,7 @@ let
 
   # The worker module deploys these keys on the build host. Their paths come
   # from the shared secret directory of this host, so they agree with it.
-  sharedSecretsDir = builtins.dirOf (builtins.dirOf deployActivateKeyVars.files.privateKey.path);
+  sharedSecretsDir = dirOf (dirOf deployActivateKeyVars.files.privateKey.path);
   workerDeployIdentity = "${sharedSecretsDir}/${generators.deployRegisterRootKey}/privateKey";
   workerSignerIdentity = "${sharedSecretsDir}/${generators.signerSignRequestKey}/privateKey";
 
@@ -880,8 +880,9 @@ in
         home = "/var/lib/${user}";
         inherit dbUrl;
         pythonPackages = _pythonPackages: [ cfg.configPackage ] ++ cfg.plugins;
-        # The default is `git`, but nothing runs git on this host.
-        packages = [ ];
+        # We need openssh for clan-destiny's deploy
+        # build which runs directly on the master:
+        packages = [ pkgs.openssh ];
       };
 
       systemd.services.buildbot-master = {
