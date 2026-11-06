@@ -977,6 +977,13 @@ in
               ${streamTimeouts}
             '';
           };
+          # The login button and an expired session send the browser to
+          # `/auth/login?redirect=<page>`, but we use
+          # `buildbot.www.auth.RemoteUserAuth` which unconditionally answers
+          # 403 for this path and requires logins to go through the index. The
+          # redirect query string argument is forwarded as a fragment that the
+          # web ui (react-router's `HashRouter`) will honor.
+          "= /auth/login".return = "302 /#$arg_redirect";
           # The frontend does not use the event stream, and `EventResource`
           # has no authorization (`buildbot/www/sse.py:64-160`).
           "/sse".return = "404";
