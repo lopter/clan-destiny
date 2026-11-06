@@ -25,6 +25,7 @@
 }:
 let
   cfg = config.clan-destiny.ci.buildbot-worker;
+  cfgClanEvaluator = config.clan-destiny.ci.clan-evaluator;
   deployAgent = config.clan-destiny.ci.deploy-agent;
   ownership = self.lib.ci.ownership;
   inherit (config.lib.clan-destiny) ports usergroups;
@@ -192,15 +193,11 @@ in
 
     extraPackages = lib.mkOption {
       description = ''
-        The packages to add to the PATH of the worker. Add the evaluator
-        package, which gives `clan-destiny-eval-jobs`. Do not add the master
+        More packages to add to the PATH of the worker. Do not add the master
         package, which brings buildbot into the closure.
       '';
       type = with lib.types; listOf package;
       default = [ ];
-      example = lib.literalExpression ''
-        with destiny-core'; [ buildbot-evaluator ]
-      '';
     };
 
     inhibitSleep = lib.mkOption {
@@ -327,6 +324,9 @@ in
           # `reconcile-signatures`, with the nix of this host.
           deployAgent.package
         ]
+        # `clan-destiny-eval-jobs`, the client of the socket of the evaluator.
+        # The evaluation step runs it on this host.
+        ++ lib.optional cfgClanEvaluator.enable cfgClanEvaluator.package
         ++ cfg.extraPackages;
         environment = {
           PYTHONPATH = "${python.withPackages (_: [ cfg.package ])}/${python.sitePackages}";
