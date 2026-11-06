@@ -191,11 +191,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1793914985,
-        "narHash": "sha256-O2B4iyL7CNKncm0Q9R7t73UgIF0vdvVHS3AsdvPEaV0=",
+        "lastModified": 1793938559,
+        "narHash": "sha256-C4pxTz2Dpk98kACw0XWD8zaV2ywXDw/sRGw6a+yFl9E=",
         "ref": "wip",
-        "rev": "67b6dd23491025942759fe42182bb9bfd50ca3bb",
-        "revCount": 323,
+        "rev": "9bf9d9e83c8569db2770d5a278811d1e3c344d5e",
+        "revCount": 324,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/destiny-core"
       },
