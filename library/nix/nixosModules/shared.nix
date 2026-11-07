@@ -62,6 +62,7 @@ in
     self.nixosModules.nix-sandbox-ld
     self.nixosModules.nix-settings
     self.nixosModules.nixpkgs
+    self.nixosModules.pam
     self.nixosModules.pihole-ftl
     self.nixosModules.postfix-relay
     self.nixosModules.postgresql

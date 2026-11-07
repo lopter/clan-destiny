@@ -311,30 +311,6 @@ let
       }
     ]) addresses;
 
-  # The tally directory of the lockout counter, one for each service. The nginx
-  # worker writes it, not root. A separate counter also keeps an attempt on
-  # another service from locking out this one.
-  faillockDir = "/run/faillock-${cfg.pamService}";
-
-  faillockOptions =
-    "dir=${faillockDir} "
-    + "deny=${toString cfg.faillock.deny} "
-    + "unlock_time=${toString cfg.faillock.unlockTimeSec}";
-
-  # Use `[success=1 default=bad]`, not `sufficient`, on the password module.
-  # `sufficient` ends the stack on success and skips `authsucc`, so a
-  # successful login would not clear the tally. This is the stack of
-  # pam_faillock(8).
-  pamStack = ''
-    auth required            ${pkgs.pam}/lib/security/pam_faillock.so preauth ${faillockOptions}
-    auth requisite           ${pkgs.pam}/lib/security/pam_succeed_if.so user ingroup ${cfg.loginGroup} quiet
-    auth [success=1 default=bad] ${pkgs.pam}/lib/security/pam_unix.so
-    auth [default=die]       ${pkgs.pam}/lib/security/pam_faillock.so authfail ${faillockOptions}
-    auth sufficient          ${pkgs.pam}/lib/security/pam_faillock.so authsucc ${faillockOptions}
-    auth required            ${pkgs.pam}/lib/security/pam_deny.so
-    account required         ${pkgs.pam}/lib/security/pam_unix.so
-  '';
-
   # The magic packet is a link-layer broadcast. With the empty fallback, the
   # assertions below report a missing value.
   workerMacAddresses = knownHosts.${cfg.worker.host}.macAddresses or [ ];
@@ -601,19 +577,6 @@ in
       '';
       type = lib.types.ints.positive;
       default = 10;
-    };
-
-    faillock = {
-      deny = lib.mkOption {
-        description = "The number of failed attempts that locks an account.";
-        type = lib.types.ints.positive;
-        default = 5;
-      };
-      unlockTimeSec = lib.mkOption {
-        description = "The duration of a lockout, in seconds.";
-        type = lib.types.ints.positive;
-        default = 900;
-      };
     };
 
     signer.host = lib.mkOption {
@@ -911,16 +874,11 @@ in
         };
       };
 
-      security.pam.services.${cfg.pamService}.text = pamStack;
-
-      # An unprivileged nginx worker writes the lockout counter. It cannot
-      # create the directory, and nginx runs with `ProtectSystem = "strict"`.
-      # Without these two lines, `authfail` records nothing and reports no
-      # error, so the lockout does not work.
-      systemd.tmpfiles.rules = [
-        "d ${faillockDir} 0700 ${config.services.nginx.user} ${config.services.nginx.group} -"
-      ];
-      systemd.services.nginx.serviceConfig.ReadWritePaths = [ faillockDir ];
+      clan-destiny.pam.passwordServices.${cfg.pamService} = {
+        inherit (config.services.nginx) user;
+        unit = "nginx";
+        requireGroup = cfg.loginGroup;
+      };
 
       environment.systemPackages = [ operatorCommand ];
 

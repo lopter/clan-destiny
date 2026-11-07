@@ -57,6 +57,7 @@
     nix-sandbox-ld = ./nix-sandbox-ld.nix;
     nix-settings = ./nix-settings.nix;
     nixpkgs = ./nixpkgs.nix;
+    pam = ./pam.nix;
     pihole-ftl = ./pihole-ftl.nix;
     postfix-relay = ./postfix-relay.nix;
     postgresql = ./postgresql;
