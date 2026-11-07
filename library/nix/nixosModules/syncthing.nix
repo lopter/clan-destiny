@@ -22,6 +22,8 @@ let
     "syncthing" name zone cfg.containerHostnameSuffix
   ];
 
+  mkPamServiceName = name: "nginx-syncthing-${name}";
+
   # The syncthing GUI for each user is exposed
   # from the host at this virtual host using Nginx.
   guiVirtualHost = "syncthing-${zone}.${domain}";
@@ -247,11 +249,18 @@ in
       # and keep Nginx out of the shadow group, it would also help us implement
       # some global rate limiting, global meaning a single counter for the whole
       # world, as opposed to some IP in particular.
-      security.pam.services.nginx-syncthing.text = with pkgs; ''
-        account required ${pam}/lib/security/pam_unix.so
-        auth sufficient ${pam}/lib/security/pam_unix.so likeauth
-        auth required ${pam}/lib/security/pam_deny.so
-      '';
+      #
+      # One service for each user, so that the GUI of a user accepts only
+      # that user.
+      clan-destiny.pam.passwordServices =
+      let
+        mkPamService = name: lib.nameValuePair (mkPamServiceName name) {
+          inherit (config.services.nginx) user;
+          unit = "nginx";
+          requireUser = name;
+        };
+      in
+        builtins.listToAttrs (map mkPamService cfg.createUserAccounts);
       services.nginx.package = nginxWithPamSupport;
       users.users.nginx.extraGroups = [ "shadow" ];
       systemd.services.nginx.serviceConfig = {
@@ -307,7 +316,7 @@ in
               proxyPass = "http://${vethsByUser.${name}.localAddress}:8384";
               extraConfig = ''
                 auth_pam              "${mkContainerHostnameForUser name}";
-                auth_pam_service_name "nginx-syncthing";
+                auth_pam_service_name "${mkPamServiceName name}";
 
                 rewrite /${name}/${cfg.containerHostnameSuffix}/(.*) /$1 break;
 
