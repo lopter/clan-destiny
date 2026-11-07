@@ -501,6 +501,8 @@ in
               proxy_set_header        X-Forwarded-Host $host;
               proxy_set_header        X-Forwarded-Server $host;
               set_real_ip_from        172.16.0.0/16; # https://community.fly.io/t/nginx-proxy-protocol-and-set-real-ip-from/24648/3
+              # Without it, the realip module reads X-Real-IP, which the client sets.
+              real_ip_header          proxy_protocol;
               # $connection_upgrade is used for websocket proxying
               map $http_upgrade $connection_upgrade {
                       default upgrade;
