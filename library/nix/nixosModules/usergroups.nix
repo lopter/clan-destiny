@@ -56,7 +56,7 @@ in
           if [ -z "$(trim < "$prompts/${userName}-password" | tee "$out/${userName}-password")" ]; then
             xkcdpass --numwords 4 --count 1 | trim > $out/${userName}-password
           fi
-          mkpasswd -s -m sha-512 < $out/${userName}-password | trim > $out/${userName}-password-hash
+          mkpasswd -s -m yescrypt < $out/${userName}-password | trim > $out/${userName}-password-hash
         '';
       in
       {
@@ -70,8 +70,9 @@ in
           mkpasswd
         ];
         script = ''
+          # Without a trailing newline.
           trim() {
-            awk '{ gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print }'
+            awk '{ gsub(/^[[:space:]]+|[[:space:]]+$/, ""); printf "%s", $0 }'
           }
 
           ${lib.concatLines (map mkScript userNames)}
