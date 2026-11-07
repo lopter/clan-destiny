@@ -30,14 +30,19 @@ in
       default = [ ];
       description = "Set `local_only = false` for the listed users.";
     };
+    loginGroup = lib.mkOption {
+      type = lib.types.nonEmptyStr;
+      default = "family";
+      description = "PAM refuses the users that are not members of this group.";
+    };
   };
 
   config = lib.mkIf enable {
-    security.pam.services.hass-pam-authenticate.text = with pkgs; ''
-      account required ${pam}/lib/security/pam_unix.so
-      auth sufficient ${pam}/lib/security/pam_unix.so likeauth
-      auth required ${pam}/lib/security/pam_deny.so
-    '';
+    clan-destiny.pam.passwordServices.hass-pam-authenticate = {
+      user = "hass-pam-authenticate";
+      unit = "hass-pam-authenticate";
+      requireGroup = cfg.loginGroup;
+    };
 
     systemd.services.hass-pam-authenticate = {
       description = "Privilege separated service to provide PAM authentication to home-assistant";
@@ -88,7 +93,7 @@ in
     };
     systemd.sockets.hass-pam-authenticate = {
       description = "Socket for hass-pam-authenticate";
-      wantedBy = [ "pam-hass-authenticate.service" ];
+      wantedBy = [ "sockets.target" ];
       socketConfig = {
         ListenStream = socketPath;
         SocketMode = "0660";
