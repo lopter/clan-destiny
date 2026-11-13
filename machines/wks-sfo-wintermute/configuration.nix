@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 {
-  pkgs,
   self,
   ...
 }:
@@ -23,7 +22,6 @@ in
     self.nixosModules.gaming
   ];
 
-  boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_2;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.enable = !enableSecureBoot;
   boot.lanzaboote.enable = enableSecureBoot;
