@@ -307,19 +307,17 @@
             devShells =
             let
               mkShell = attrs: pkgs.mkShell (attrs // {
-                packages = (attrs.packages or [])
-                  ++ (with inputs'.clan-core.packages; [
-                  clan-cli
-                  ])
-                  ++ (with inputs'.destiny-core.packages; [
-                    git-fetch-and-checkout
-                    toolbelt
-                    n
-                  ]);
+                packages = (attrs.packages or []) ++ [
+                  pkgs.age
+                  pkgs.sops
+                  pkgs.ssh-to-age
+
+                  inputs'.clan-core.packages.clan-cli
+                  inputs'.destiny-core.packages.toolbelt
+                ];
                 shellHook = ''
                   export SOPS_PGP_FP=587982779FC79ED146018F8C4E65D33603D146A6
                 '';
-
               });
             in
             {
@@ -348,9 +346,6 @@
 
               fly-io-pop = mkShell {
                 packages = (with pkgs; [
-                  age
-                  sops
-                  ssh-to-age
                   flyctl
                   skopeo
                 ])

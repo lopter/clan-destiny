@@ -70,7 +70,6 @@ in
           mkpasswd
         ];
         script = ''
-          # Without a trailing newline.
           trim() {
             awk '{ gsub(/^[[:space:]]+|[[:space:]]+$/, ""); printf "%s", $0 }'
           }
