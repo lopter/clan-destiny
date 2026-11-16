@@ -770,7 +770,7 @@ in
                 vim.lsp.enable({
                   'basedpyright',
                   'bashls',
-                  -- 'clangd',
+                  'clangd',
                   'cssls',
                   'gopls',
                   'html',
