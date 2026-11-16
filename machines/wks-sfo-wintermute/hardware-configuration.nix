@@ -36,6 +36,25 @@ let
       done
     '';
   };
+
+  alwaysOnDevices = [
+    {
+      name = "ErgoDox EZ (ZSA)";
+      attrs = { idVendor = "3297"; };
+    }
+    {
+      name = "YubiKey (Yubico)";
+      attrs = { idVendor = "1050"; };
+    }
+    {
+      name = "Logitech G500";
+      attrs = { idVendor = "046d"; idProduct = "c068"; };
+    }
+    {
+      name = "Music Streamer II (HRT)";
+      attrs = { idVendor = "4852"; };
+    }
+  ];
 in
 {
   boot.initrd.availableKernelModules = [ "xhci_pci" "ahci" "nvme" "usb_storage" "uas" "usbhid" "sd_mod" "sr_mod" ];
@@ -73,8 +92,17 @@ in
     memoryNode = "1";
   };
 
-  # Workaround resume-from-suspend issues with the builtin NICs
-  services.udev.extraRules = ''
-    SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x1539", ATTR{power/control}="on"
-  '';
+  services.udev.extraRules =
+    lib.concatMapStrings (dev: ''
+      # ${dev.name}
+      ACTION=="add|bind", SUBSYSTEM=="usb", ${
+        lib.concatStringsSep ", " (lib.mapAttrsToList (attr: value: ''ATTR{${attr}}=="${value}"'') dev.attrs)
+      }, TEST=="power/control", ATTR{power/control}="on"
+    '') alwaysOnDevices;
+
+  powerManagement.powertop.postStart = lib.concatMapStrings (dev: ''
+    ${lib.getExe' config.systemd.package "udevadm"} trigger --action=bind --subsystem-match=usb ${
+      lib.concatStringsSep " " (lib.mapAttrsToList (attr: value: "--attr-match=${attr}=${value}") dev.attrs)
+    }
+  '') alwaysOnDevices;
 }

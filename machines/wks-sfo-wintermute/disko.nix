@@ -150,7 +150,23 @@ in
               setuid = "off";
             };
           };
-          home-kal = {
+          home = {
+            type = "zfs_fs";
+            options = {
+              "com.sun:auto-snapshot" = "true";
+              devices = "off";
+              setuid = "off";
+            };
+          };
+          "home/kal" = {
+            type = "zfs_fs";
+            options = {
+              "com.sun:auto-snapshot" = "true";
+              devices = "off";
+              setuid = "off";
+            };
+          };
+          "home/kal/syncthing" = {
             type = "zfs_fs";
             options = {
               "com.sun:auto-snapshot" = "true";
@@ -258,7 +274,11 @@ in
       fsType = "zfs";
     };
     "/stash/home/kal" = {
-      device = "wintermute-system/home-kal";
+      device = "wintermute-system/home/kal";
+      fsType = "zfs";
+    };
+    "/stash/home/kal/syncthing" = {
+      device = "wintermute-system/home/kal/syncthing";
       fsType = "zfs";
     };
     "/stash/games/content" = {

@@ -378,7 +378,7 @@ in
               autoSuspend.action = "nothing";
               whenSleepingEnter = "standby";
               whenLaptopLidClosed = "sleep";
-              turnOffDisplay.idleTimeout = "never";
+              turnOffDisplay.idleTimeout = 60 * 5;
             };
             battery = AC // {
               turnOffDisplay = {
@@ -493,6 +493,7 @@ in
         #
         configFile = {
           baloofilerc."Basic Settings"."Indexing-Enabled" = false;
+          kwalletrc.Wallet.Enabled = false;
           kwinrc."org.kde.kdecoration2".ButtonsOnLeft = "SF";
           kwinrc.Desktops.Number = {
             value = 10;
