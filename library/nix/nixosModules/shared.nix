@@ -30,6 +30,7 @@ in
     nix-grpc-store.nixosModules.server
 
     self.nixosModules.acl-watcher
+    self.nixosModules.andon
     self.nixosModules.anki-sync-server
     self.nixosModules.avahi
     self.nixosModules.backups
