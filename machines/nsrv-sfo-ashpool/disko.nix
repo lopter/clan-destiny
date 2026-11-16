@@ -182,6 +182,13 @@ in
           "com.sun:auto-snapshot" = "false";
         };
       };
+      "${hostId}-system/backups/by-machine/wks-sfo-wintermute/home" = {
+        options = {
+          mountpoint = "none";
+          recordsize = "128K";
+          "com.sun:auto-snapshot" = "false";
+        };
+      };
       "${hostId}-system/volumes/backups/qemu-etke-cc" = {
         mountpoint = "/stash/volumes/backups/qemu-etke-cc";
         options = {
