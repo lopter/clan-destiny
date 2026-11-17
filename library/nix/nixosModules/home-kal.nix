@@ -91,14 +91,13 @@ in
         nixpkgs.overlays = import (destiny-core + "/third_party/overlays.nix");
 
         catppuccin.enable = true;
+        catppuccin.autoEnable = true;
         catppuccin.flavor = "latte";
         catppuccin.nvim.enable = false;
         # Disable catppuccin for firefox because it would require managing all
         # extensions configurationn from home-manager, and I am not ready for
-        # that. This causes some evaluation warning that can safely be ignored.
-        # See also: https://github.com/catppuccin/nix/issues/602
-        catppuccin.firefox.profiles."s2nt6rj0.main".enable = false;
-        catppuccin.firefox.profiles.default.enable = false;
+        # that. See also: https://github.com/catppuccin/nix/issues/602
+        catppuccin.firefox.enable = false;
 
         home.homeDirectory =
           if isDarwin

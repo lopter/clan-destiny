@@ -65,6 +65,9 @@ in
     self.nixosModules.kde
   ];
 
+  catppuccin.enable = true;
+  catppuccin.autoEnable = false;
+
   # If manpages are installed then build the index
   # so that `man -k` and `apropos` work:
   documentation.man.cache.enable = config.documentation.man.enable;

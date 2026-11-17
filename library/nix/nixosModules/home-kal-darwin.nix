@@ -266,7 +266,7 @@ in
       };
       catppuccin.wezterm.apply = true;
 
-      programs.fzf.fileWidgetCommand = "rg --files --follow 2>&-";
+      programs.fzf.fileWidget.command = "rg --files --follow 2>&-";
 
       programs.neovim.extraConfig = lib.mkAfter ''
         map <silent> <Leader>f :call GuiNewWindow({})<CR>

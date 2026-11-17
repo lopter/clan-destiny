@@ -164,7 +164,10 @@ in
         inherit (printer) description location deviceUri model;
       }) cfg.printers;
 
-      services.avahi.publish.userServices = true;
+      services.avahi.settings.publish = {
+        disable-user-service-publishing = false;
+        publish-addresses = true;
+      };
 
       networking.firewall.interfaces = typed-tags.repeatForInterfaces {
         allowedTCPPorts = [ 631 ];
