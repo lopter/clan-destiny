@@ -164,11 +164,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794859741,
-        "narHash": "sha256-cpRNe6/SPjV13dsViE7O990cmlos9XMNEYzLDNqUUzU=",
+        "lastModified": 1794895174,
+        "narHash": "sha256-TI3ijvFbHANrXwKxy5eQLnL4FFl8aBAtwssiSUiBjEA=",
         "ref": "wip",
-        "rev": "eca3d955e56e6c7d6eda876f9b8597f0f294bd84",
-        "revCount": 324,
+        "rev": "b6d413000ebcfa7c86e7028259777aec84d2d3bc",
+        "revCount": 325,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/destiny-config"
       },
