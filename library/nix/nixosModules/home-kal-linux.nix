@@ -139,8 +139,9 @@ in
 
           (pkgs.callPackage "${nixos-t2-iso}/nix/pkgs/firmware-script.nix" { })
 
-          # claude-desktop-sandbox execs claude-sandbox by store path, so the
-          # SHARED_CLAUDE_TMP it needs has to be set on the outer script.
+          # claude-gui-sandbox and claude-desktop-sandbox exec claude-sandbox
+          # by store path, so the SHARED_CLAUDE_TMP it needs has to be set on
+          # the outer scripts.
           #
           # claude-desktop is kept out of $out/bin so that the profile offers
           # no unsandboxed entry point: it is reachable only through
@@ -151,6 +152,7 @@ in
             name = "claude-sandbox-wrapped";
             paths = [
               destiny-core.packages.${system}.claude-sandbox
+              destiny-core.packages.${system}.claude-gui-sandbox
               destiny-core.packages.${system}.claude-desktop-sandbox
               llm-agents.packages.${system}.claude-desktop
             ];
@@ -160,6 +162,8 @@ in
             ];
             postBuild = ''
               wrapProgram $out/bin/claude-sandbox \
+                  --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP}
+              wrapProgram $out/bin/claude-gui-sandbox \
                   --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP}
 
               # claude-sandbox looks its payload up on PATH inside the
@@ -189,6 +193,43 @@ in
             '';
           })
         ];
+
+      # Gives claude a chromium window that the user can drive too. The
+      # browser is a child of the MCP server, so it runs in the same sandbox
+      # as claude and is controlled over a pipe instead of a TCP port.
+      programs.claude-code.mcpServers.chromium.command = lib.getExe (
+        pkgs.writeShellApplication {
+          name = "claude-chromium-mcp";
+          runtimeInputs = with pkgs; [
+            coreutils
+            playwright-mcp
+          ];
+          text = ''
+            runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+            wayland_socket="$runtime_dir/''${WAYLAND_DISPLAY:-wayland-0}"
+
+            [ -S "$wayland_socket" ] || {
+                printf >&2 "%s: no Wayland socket at %s; chromium needs a display, start claude through claude-gui-sandbox to get one\n" \
+                    "$(basename "$0")" "$wayland_socket"
+                exit 1
+            }
+
+            # Page snapshots otherwise go to the current directory.
+            output_dir="$(mktemp -d "''${TMPDIR:-/tmp}/claude-chromium-mcp.XXXXXX")"
+
+            # --isolated: the profile, and any login in it, is gone once
+            # the browser is closed.
+            # --sandbox: Playwright turns chromium's own sandbox off by
+            # default.
+            exec playwright-mcp \
+                --executable-path ${lib.getExe pkgs.ungoogled-chromium} \
+                --isolated \
+                --sandbox \
+                --output-dir "$output_dir" \
+                "$@"
+          '';
+        }
+      );
 
       # TODO: migrate to the XDG default by moving ~/.mozilla/firefox to
       # $XDG_CONFIG_HOME/mozilla/firefox on each host, then drop this line.

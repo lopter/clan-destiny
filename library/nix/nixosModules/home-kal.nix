@@ -173,10 +173,14 @@ in
           ])
           ++ (with llm-agents.packages.${system}; [
             ccusage
-            claude-code
           ]);
 
         nixpkgs.config = nixpkgsCfg;
+
+        programs.claude-code = {
+          enable = true;
+          package = llm-agents.packages.${system}.claude-code;
+        };
 
         programs.btop = {
           enable = true;
