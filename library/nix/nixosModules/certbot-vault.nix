@@ -38,7 +38,8 @@ let
   certbot = pkgs.writeShellScriptBin "certbot" ''
     . ${vars.files.vaultCredentials.path}
 
-    exec ${certbotWithPlugins}/bin/certbot \
+    exec ${pkgs.util-linux}/bin/flock ${cfg.configDir} \
+      ${certbotWithPlugins}/bin/certbot \
         --config-dir ${cfg.configDir} \
         --logs-dir ${cfg.logDir} \
         --work-dir ${cfg.workDir} \
