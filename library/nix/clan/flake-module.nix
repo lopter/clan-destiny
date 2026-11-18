@@ -73,7 +73,6 @@ in
           lady-3jane.settings.system = "x86_64-linux";
           nsrv-cdg-jellicent.settings.system = "x86_64-linux";
           nsrv-cfr-scylla.settings.system = "x86_64-linux";
-          nsrv-cfr2-mulogo.settings.system = "x86_64-linux";
           nsrv-sfo-ashpool.settings.system = "x86_64-linux";
           nsrv-sfo-jaguar.settings.system = "x86_64-linux";
           nsrv-sfo-quark.settings.system = "x86_64-linux";
@@ -153,7 +152,6 @@ in
           "nsrv-cdg-jellicent"
           "nsrv-cfr-scylla"
           "rpi-cdg-hass"
-          "nsrv-cfr2-mulogo"
           "straylight"
           "watson"
           "wks-sfo-wintermute"
