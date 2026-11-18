@@ -191,11 +191,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1794898053,
-        "narHash": "sha256-0uWe/bNTCF72oNW0ERQLp0M3IN39eYzJ+5BrtsVqURA=",
+        "lastModified": 1795021214,
+        "narHash": "sha256-fZk2NfpvWteh84bvG+j7hBTXzLxnG1yfO1rLlAt/T8E=",
         "ref": "wip",
-        "rev": "e44103fe64c8ffc06b6bdcb7095ccabbb498f6ff",
-        "revCount": 334,
+        "rev": "19c941c645f29a2ec15937714a7f787c2b90196f",
+        "revCount": 335,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/destiny-core"
       },
@@ -654,10 +654,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1794597637,
-        "narHash": "sha256-GAoJz94YaxkfxrgFZRB7g7YcsKBhqL8W6sR3SM4bQdI=",
+        "lastModified": 1795021123,
+        "narHash": "sha256-bsCwRKRasbMKz/8/iqJxMaT1iHSL1dte8JWReI62L9Q=",
         "ref": "nixos-unstable-lo-patches",
-        "rev": "6010db75e5c3a1e7164da324b5fb556f1151e17d",
+        "rev": "39846a53696d76fddf906262e4b0540bbb6c06ed",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/lopter/nixpkgs"
