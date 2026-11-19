@@ -84,6 +84,7 @@ let
       inherit gcRootsDir stateDir recordsDir;
       inherit (cfg)
         flakeAttr
+        nonMachinesPattern
         workers
         maxMemorySizeMib
         recordsKept
@@ -123,6 +124,18 @@ in
       description = "The flake output that the evaluation reads.";
       type = lib.types.nonEmptyStr;
       default = "nixosConfigurations";
+    };
+
+    nonMachinesPattern = lib.mkOption {
+      description = ''
+        A regular expression for the names of `flakeAttr` that are not
+        machines of the clan. The evaluator reports the machines of a commit
+        that the caller did not ask for, and a name that fully matches this
+        pattern is not one of them. The default matches the installer images
+        of `flake.nix`.
+      '';
+      type = lib.types.nonEmptyStr;
+      default = "nixos-installer-.*";
     };
 
     socketGroup = lib.mkOption {
