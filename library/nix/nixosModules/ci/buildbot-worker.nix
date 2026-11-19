@@ -224,9 +224,9 @@ in
             inherit owner;
             mode = "0400";
           };
-          runtimeInputs = [ pkgs.pwgen ];
+          runtimeInputs = [ pkgs.openssl ];
           script = ''
-            pwgen -s 64 1 | tr -d '\n' > "$out/password"
+            openssl rand -hex 32 | tr -d '\n' > "$out/password"
           '';
         };
 
