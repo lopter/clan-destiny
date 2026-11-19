@@ -137,13 +137,17 @@ in
         type = "hidden";
         persist = true;
       };
-      runtimeInputs = with pkgs; [ coreutils gawk pwgen ];
+      runtimeInputs = with pkgs; [
+        coreutils
+        gawk
+        openssl
+      ];
       script = ''
         trim() { awk '{ gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print }'; }
 
         pw="$(trim < "$prompts/api-password")"
         if [ -z "$pw" ]; then
-          pw="$(pwgen -sy 24 1 | trim)"
+          pw="$(openssl -hex 32 | trim)"
         fi
         printf 'FTLCONF_webserver_api_password=%s\n' "$pw" > "$out/api-password"
       '';
