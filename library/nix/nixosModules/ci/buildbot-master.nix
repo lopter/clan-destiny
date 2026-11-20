@@ -477,8 +477,9 @@ in
 
     pamService = lib.mkOption {
       description = ''
-        The name of the PAM service of nginx. It shares no state with the other
-        services, so an attempt on another service cannot lock out this one.
+        The name of the PAM service of nginx. It shares the pam_faillock tally
+        of the host with the other password services (see `pam.nix`), so
+        failed logins on another service count against the web login too.
       '';
       type = lib.types.nonEmptyStr;
       default = "nginx-buildbot";
