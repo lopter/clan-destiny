@@ -52,7 +52,7 @@
     load-zfs-keys = ./load-zfs-keys.nix;
     linux = ./linux.nix;
     monfree = ./monfree.nix;
-    nginx = ./nginx.nix;
+    nginx = ./nginx;
     nginx-nixos-proxy-cache = ./nginx-nixos-proxy-cache.nix;
     nix-grpc-store = ./nix-grpc-store.nix;
     nix-sandbox-ld = ./nix-sandbox-ld.nix;

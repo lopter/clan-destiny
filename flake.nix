@@ -122,6 +122,7 @@
 
           ./library/nix/flake-module.nix
           ./library/nix/nixosModules/flake-module.nix
+          ./library/nix/nixosModules/nginx/tests/flake-module.nix
           ./library/nix/nixosModules/postgresql/tests/flake-module.nix
           ./library/nix/packages/fly-io-pop/flake-module.nix
         ];
