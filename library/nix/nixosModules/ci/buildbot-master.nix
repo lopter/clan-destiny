@@ -37,6 +37,7 @@ let
   generators = self.lib.ci.generators;
   inherit (config.clan-destiny.typed-tags) interfacesByRole knownHosts;
   inherit (config.networking) hostName;
+  machineName = config.clan.core.settings.machine.name;
   inherit (pkgs.stdenv.hostPlatform) system;
   destiny-core' = self.inputs.destiny-core.packages.${system};
 
@@ -198,6 +199,10 @@ let
       };
     };
     changeSource.passwordPath = buildbotChangeSourceVars.files.password.path;
+    host = {
+      machine = machineName;
+      installedGenerationPath = "/etc/${installedGenerationFile}";
+    };
     # The key is the codebase name that the changes and the schedulers use.
     codebases."clan-destiny" = codebaseSettingsFile;
   };
@@ -213,6 +218,11 @@ let
     name = "clan-destiny-buildbot-master.json";
     config = masterSettings;
   };
+
+  # The settings path of the unit that is installed now, below `/etc`. It
+  # changes at activation, and a running master can keep older settings. Its
+  # content must be the same string as the settings path of the unit.
+  installedGenerationFile = "clan-destiny/buildbot-master/installed-generation";
 
   # The commands of the master, for the operator on this host. The wrapper
   # gives the settings of the running unit. `--settings` overrides them.
@@ -688,6 +698,17 @@ in
           '';
         }
         {
+          assertion = lib.elem machineName ownership.machines;
+          message = ''
+            clan-destiny.ci.buildbot-master: the machine of this master,
+            ${machineName}, has no row in the ownership table. The master
+            finds the deployment of its own machine by this name, and that
+            deployment evaluates again a run that changed the master. Add
+            ${machineName} to the machines of the `ownership` instance in
+            library/nix/clan/flake-module.nix.
+          '';
+        }
+        {
           assertion = cfgNixGrpcStore.client.enable || cfgNixGrpcStore.receiver.enable;
           message = ''
             clan-destiny.ci.buildbot-master: ${hostName} declares no
@@ -855,13 +876,24 @@ in
         after = [ "postgresql.target" ];
         requires = [ "postgresql.target" ];
         # A deployment does not restart the master. A restart fails every
-        # running build, also the deployment of this host. Restart the master
-        # by hand when it is idle.
+        # running build, also the deployment of this host. The reload asks
+        # for a clean shutdown: the master completes its running builds,
+        # starts no new build, and exits. Then `Restart` starts the unit with
+        # its new definition.
         #
         # The `preStart` of the NixOS module runs `buildbot create-master`,
         # which applies the migrations.
-        restartIfChanged = false;
+        reloadIfChanged = true;
+        # After 5 starts in 5 minutes, systemd does not start the master
+        # again.
+        startLimitBurst = 5;
+        startLimitIntervalSec = 300;
         serviceConfig = {
+          # Do not wait for the shutdown: the switch waits for the reload.
+          ExecReload = lib.mkForce "${pkgs.coreutils}/bin/kill --signal=USR1 $MAINPID";
+          # The clean shutdown is a normal exit.
+          Restart = "always";
+          RestartSec = "5s";
           # The variable gives a store path, not a secret.
           Environment = [
             "CLAN_DESTINY_BUILDBOT_MASTER_SETTINGS=${settingsFile}"
@@ -882,6 +914,8 @@ in
       };
 
       environment.systemPackages = [ operatorCommand ];
+
+      environment.etc.${installedGenerationFile}.text = "${settingsFile}";
 
       clan-destiny.nginx.certbotDomains = [ cfg.domain ];
 
