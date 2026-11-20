@@ -317,6 +317,7 @@ in
               extraConfig = ''
                 auth_pam              "${mkContainerHostnameForUser name}";
                 auth_pam_service_name "${mkPamServiceName name}";
+                proxy_set_header      Authorization "";
 
                 rewrite /${name}/${cfg.containerHostnameSuffix}/(.*) /$1 break;
 
