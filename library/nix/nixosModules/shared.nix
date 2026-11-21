@@ -106,6 +106,10 @@ in
       settings.state-version.enable = true;
     };
 
+    # Build user profiles with the system build rather than at activation
+    # time, so that activation does not fail when `max-jobs` is 0.
+    home-manager.useUserPackages = true;                                    
+
     networking.networkmanager.wifi.backend = lib.mkDefault "iwd";
 
     nixpkgs.overlays = import (destiny-core + "/third_party/overlays.nix");
