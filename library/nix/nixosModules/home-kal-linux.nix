@@ -206,7 +206,11 @@ in
           ];
           text = ''
             runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-            wayland_socket="$runtime_dir/''${WAYLAND_DISPLAY:-wayland-0}"
+            wayland_display="''${WAYLAND_DISPLAY:-wayland-0}"
+            case "$wayland_display" in
+                /*) wayland_socket="$wayland_display" ;;
+                *) wayland_socket="$runtime_dir/$wayland_display" ;;
+            esac
 
             [ -S "$wayland_socket" ] || {
                 printf >&2 "%s: no Wayland socket at %s; chromium needs a display, start claude through claude-gui-sandbox to get one\n" \
