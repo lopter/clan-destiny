@@ -607,8 +607,8 @@ in
     "d /run/user/%U/ssh 0700 ${user} ${user} - -"
     "d /tmp/${user} 0700 ${user} ${user} - -"
     "d /tmp/${user}/build 0700 ${user} ${user} - -"
-    "d /tmp/${user}/claude 0700 ${user} ${user} aA:26w -"
-    "d /tmp/${user}/tmp 0700 ${user} ${user} aA:26w -"
+    "d /tmp/${user}/claude 0700 ${user} ${user} bmBM:26w -"
+    "d /tmp/${user}/tmp 0700 ${user} ${user} bmBM:26w -"
   ];
 
   # Created at the system level (root) because the parent /stash/home/${user} is
