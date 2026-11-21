@@ -14,6 +14,7 @@ let
   inherit (config.networking) hostName;
 
   hostId = idFromHostname hostName;
+  owner = self.lib.ci.ownership.ownerOf hostName;
   systemPool = "${hostId}-system";
 
   nvmeSSD = diskById "nvme-WDC_PC_SN720_SDAQNTW-512G-1001_1850B7800641";
@@ -118,6 +119,20 @@ in
           type = "zfs_fs";
           options = noExecDatasetOptions;
         };
+      }
+      // lib.optionalAttrs (owner != null) {
+        "home-${owner}" = {
+          type = "zfs_fs";
+          options = noExecDatasetOptions // {
+            "com.sun:auto-snapshot" = "true";
+          };
+        };
+        # Its own dataset so that the zfs backup job, which sends one dataset
+        # and not its children, leaves out what syncthing already replicates.
+        "home-${owner}/syncthing" = {
+          type = "zfs_fs";
+          options = noExecDatasetOptions;
+        };
       };
     };
   };
@@ -153,6 +168,10 @@ in
     "/var" = systemVolume "var";
     "/nix" = systemVolume "nix";
     "/tmp" = systemVolume "tmp";
+  }
+  // lib.optionalAttrs (owner != null) {
+    "/stash/home/${owner}" = systemVolume "home-${owner}";
+    "/stash/home/${owner}/syncthing" = systemVolume "home-${owner}/syncthing";
   };
 
   systemd.tmpfiles.rules = [

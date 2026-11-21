@@ -3,9 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 {
+  config,
   lib,
+  self,
   ...
 }:
+let
+  owner = self.lib.ci.ownership.ownerOf config.networking.hostName;
+in
 {
   nixpkgs.hostPlatform = lib.mkForce "x86_64-linux";
 
@@ -13,6 +18,7 @@
   boot.loader.systemd-boot.enable = true;
 
   clan-destiny = {
+    usergroups.createNormalUsers = lib.optional (owner != null) owner;
     # `thinkpad_acpi` takes a free percentage and the EC keeps the pair.
     batteryChargeLimit = {
       enable = true;

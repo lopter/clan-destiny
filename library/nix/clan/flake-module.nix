@@ -5,7 +5,6 @@
 # The clan definition: machine list, service module registrations, and the
 # inventory (service instances and machine tags). Imported from flake.nix as
 # a flake-parts module.
-# https://docs.clan.lol/getting-started/flake-parts/
 {
   self,
   inputs,
@@ -14,6 +13,43 @@
 }:
 let
   inherit (inputs) destiny-config;
+
+  systemByMachine = {
+    lady-3jane = "x86_64-linux";
+    nsrv-cdg-jellicent = "x86_64-linux";
+    nsrv-cfr-scylla = "x86_64-linux";
+    nsrv-sfo-ashpool = "x86_64-linux";
+    nsrv-sfo-jaguar = "x86_64-linux";
+    nsrv-sfo-quark = "x86_64-linux";
+    rpi-cdg-hass = "aarch64-linux";
+    straylight = "aarch64-linux";
+    straylight-darwin = "aarch64-darwin";
+    watson = "x86_64-linux";
+    wks-sfo-wintermute = "x86_64-linux";
+  };
+
+  ownerByMachine =
+    destiny-config.lib.usergroups.familyUsers
+    |> lib.mapAttrsToList (
+      userName: userCfg: map (machine: { ${machine} = [ userName ]; }) userCfg.ownedMachines
+    )
+    |> lib.flatten
+    |> lib.zipAttrsWith (_machine: lib.concatLists)
+    |> lib.mapAttrs (
+      machine: owners:
+      assert lib.assertMsg (systemByMachine ? ${machine}) ''
+        destiny-config usergroups: the users ${toString owners} own the machine
+        ${machine}, which is not in `systemByMachine` in
+        library/nix/clan/flake-module.nix. Fix the `ownedMachines` of these
+        users, or add the machine to the clan.
+      '';
+      assert lib.assertMsg (lib.length owners == 1) ''
+        destiny-config usergroups: the machine ${machine} has more than one
+        owner: ${toString owners}. Remove it from the `ownedMachines` of all
+        users but one.
+      '';
+      lib.head owners
+    );
 in
 {
   clan = {
@@ -62,26 +98,18 @@ in
         };
       };
 
-      # One row for each machine of the clan. No machine has an owner yet, so
-      # each row sets only `system`, the `nixpkgs.hostPlatform` of the machine.
+      # One row for each machine of the clan.
       ownership = {
         module = {
           name = "ownership";
           input = "self";
         };
-        roles.machine.machines = {
-          lady-3jane.settings.system = "x86_64-linux";
-          nsrv-cdg-jellicent.settings.system = "x86_64-linux";
-          nsrv-cfr-scylla.settings.system = "x86_64-linux";
-          nsrv-sfo-ashpool.settings.system = "x86_64-linux";
-          nsrv-sfo-jaguar.settings.system = "x86_64-linux";
-          nsrv-sfo-quark.settings.system = "x86_64-linux";
-          rpi-cdg-hass.settings.system = "aarch64-linux";
-          straylight.settings.system = "aarch64-linux";
-          straylight-darwin.settings.system = "aarch64-darwin";
-          watson.settings.system = "x86_64-linux";
-          wks-sfo-wintermute.settings.system = "x86_64-linux";
-        };
+        roles.machine.machines = lib.flip lib.mapAttrs systemByMachine (machine: system: {
+          settings = {
+            inherit system;
+            owner = ownerByMachine.${machine} or null;
+          };
+        });
       };
 
       remote-builders-wintermute = {
