@@ -8,8 +8,9 @@
 # config change while the old master finishes that download reaches the new
 # master. Also check that a config change reloads nginx, that a switch to a
 # corrected config after a failed reload reloads nginx, that a stop finishes
-# the requests in flight, that nginx restarts when a master dies, and that
-# systemd does not read the PID file before nginx writes it.
+# the requests in flight, that nginx restarts when a master dies, that the
+# master of an upgrade upgrades again, and that systemd does not read the PID
+# file before nginx writes it.
 { self, pkgs }:
 let
   oldNginx = pkgs.nginxStable;
@@ -50,18 +51,10 @@ pkgs.testers.runNixOSTest {
       };
     in
     {
-      imports = [ self.nixosModules.nginx ];
-
-      # The nginx module sets these under `mkIf hasCertbotDomains`, the modules
-      # that declare them need Vault and clan-core:
-      options.clan.core.vars.generators = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = { };
-      };
-      options.clan-destiny.certbot-vault-agents = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = { };
-      };
+      imports = [
+        self.nixosModules.nginx
+        ./stubs.nix
+      ];
 
       config = {
         clan-destiny.nginx.enable = true;
@@ -285,6 +278,26 @@ pkgs.testers.runNixOSTest {
               f"journalctl --after-cursor='{cursor}' --unit nginx.service "
               "--priority=err --grep 'new master process'"
           )
+
+      with subtest("the master of an upgrade upgrades again"):
+          machine.succeed("systemctl start nginx.service")
+          machine.wait_for_open_port(80)
+          first_pid = unit_property("nginx.service", "MainPID")
+          invocation_id = unit_property("nginx.service", "InvocationID")
+          machine.succeed("${switchToBase}")
+          second_pid = machine.succeed("cat /run/nginx/nginx.pid").strip()
+          assert second_pid != first_pid, f"master process is still {first_pid}"
+          assert master_exe(second_pid) == "${oldNginx}/bin/nginx", master_exe(second_pid)
+          machine.wait_until_fails(f"kill -0 {first_pid}")
+
+          machine.succeed("${switchToUpgraded}")
+          third_pid = machine.succeed("cat /run/nginx/nginx.pid").strip()
+          assert third_pid != second_pid, f"master process is still {second_pid}"
+          assert master_exe(third_pid) == "${newNginx}/bin/nginx", master_exe(third_pid)
+          machine.wait_until_fails(f"kill -0 {second_pid}")
+          assert unit_property("nginx.service", "MainPID") == third_pid
+          assert unit_property("nginx.service", "InvocationID") == invocation_id
+          assert unit_property("nginx.service", "ActiveState") == "active"
 
       with subtest("systemd never read an empty PID file"):
           machine.fail(

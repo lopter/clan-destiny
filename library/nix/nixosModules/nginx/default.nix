@@ -225,7 +225,8 @@ in
       };
       # switch-to-configuration reloads nginx.service when the unit changes,
       # instead of a restart. The new master is a child of the old one: changes
-      # to the user or the sandbox need a manual restart.
+      # to the user or the sandbox need a manual restart. So does a master
+      # that another ExecStart started: nginx-reload fails on it.
       reloadIfChanged = true;
       restartTriggers = [
         config.services.nginx.package

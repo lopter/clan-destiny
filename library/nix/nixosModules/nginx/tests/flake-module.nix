@@ -9,6 +9,7 @@
     {
       checks = {
         nginx-reload = import ./nginx-reload.nix { inherit self pkgs; };
+        nginx-stale-master = import ./nginx-stale-master.nix { inherit self pkgs; };
       };
     };
 }

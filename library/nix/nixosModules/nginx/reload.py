@@ -23,6 +23,7 @@ import click
 PROC = Path("/proc")
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 POLL_INTERVAL_SEC = 0.5
+MASTER_TITLE_PREFIX = "nginx: master process "
 
 
 @click.command()
@@ -80,6 +81,17 @@ def main(
             f"cannot find the master process from {pid_file}: {error}, "
             "nginx was not signaled"
         )
+    command = f"{binary} -c {config}"
+    if not master.started_as(command=command):
+        raise click.ClickException(
+            f"master process {master.pid} was not started as `{command}` "
+            f"but as {master.cmdline!r}. This is expected on the first "
+            "deploy that changes how nginx.service starts: a reload does "
+            "not start nginx again, so the master from before the deploy "
+            f"still runs. This master does not read {config} on a reload "
+            "and it cannot change its binary. nginx was not signaled. "
+            "Restart nginx.service to complete the migration."
+        )
     check_config(binary=new_bin, config=config)
     if master.exe == new_bin:
         click.echo(f"reloading master process {master.pid}")
@@ -125,6 +137,8 @@ class Process(NamedTuple):
     pidfd: int
     exe: Path
     cgroup: str
+    # The arguments, separated with spaces:
+    cmdline: str
 
     @classmethod
     def from_pid_file(cls, path: Path) -> Self:
@@ -138,13 +152,28 @@ class Process(NamedTuple):
         try:
             exe = (proc_dir / "exe").readlink()
             cgroup = (proc_dir / "cgroup").read_text()
+            cmdline = (proc_dir / "cmdline").read_bytes()
         except FileNotFoundError as error:
             raise ProcessLookupError(f"process {pid} exited") from error
-        process = cls(pid=pid, pidfd=pidfd, exe=exe, cgroup=cgroup)
+        arguments = cmdline.rstrip(b"\0").replace(b"\0", b" ")
+        process = cls(
+            pid=pid,
+            pidfd=pidfd,
+            exe=exe,
+            cgroup=cgroup,
+            cmdline=arguments.decode(errors="replace"),
+        )
         # Else the process exited, and /proc/{pid} could be another process:
         if process.wait(timeout=0):
             raise ProcessLookupError(f"process {pid} exited")
         return process
+
+    # A master started with another argv[0] execs that one on SIGUSR2, and
+    # nginx ignores SIGUSR2 when its config does not make it daemonize.
+    def started_as(self, command: str) -> bool:
+        # Once it wrote its PID file, the master replaces its arguments with
+        # a title that ends with them:
+        return self.cmdline.removeprefix(MASTER_TITLE_PREFIX) == command
 
     def send_signal(self, signum: signal.Signals) -> None:
         signal.pidfd_send_signal(self.pidfd, signum)
