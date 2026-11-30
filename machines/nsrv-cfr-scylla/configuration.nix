@@ -9,6 +9,8 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  clan-destiny.ai-agents.ssh-ca.host.enable = true;
+
   hardware.fancontrol.enable = true;
   hardware.fancontrol.config = ''
     INTERVAL=10

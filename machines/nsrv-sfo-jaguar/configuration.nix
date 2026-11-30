@@ -36,6 +36,8 @@ in
   boot.kernelParams = [ "console=ttyS0,115200n8" ];
   systemd.services."serial-getty@ttyS0".enable = true;
 
+  clan-destiny.ai-agents.ssh-ca.host.enable = true;
+
   clan-destiny.pihole-ftl.enable = true;
 
   clan-destiny.usergroups.createNormalUsers = familyUserNames;

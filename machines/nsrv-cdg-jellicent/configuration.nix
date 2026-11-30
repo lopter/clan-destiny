@@ -17,6 +17,7 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
 
   clan-destiny = {
+    ai-agents.ssh-ca.host.enable = true;
     nginx.nixos-proxy-cache.enable = true;
     postgresql = {
       storage.manage = "btrfs-subvolume";

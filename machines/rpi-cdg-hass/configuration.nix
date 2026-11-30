@@ -10,6 +10,7 @@ let
 in
 {
   clan-destiny = {
+    ai-agents.ssh-ca.host.enable = true;
     typed-tags.interfacesByRole = {
       lan = [ "end0" ];
       tailnet-lopter-github = [ config.services.tailscale.interfaceName ];
