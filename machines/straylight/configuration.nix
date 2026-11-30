@@ -13,6 +13,10 @@
   ];
 
   clan-destiny = {
+    ai-agents.ssh-ca.requester = {
+      enable = true;
+      user = "kal";
+    };
     usergroups.createNormalUsers = [ "kal" ];
     vault-client.enable = true;
     # No `startPercent`: `macsmc-power` computes it as `stopPercent - 5`.

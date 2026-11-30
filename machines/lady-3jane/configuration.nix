@@ -30,6 +30,10 @@ in
   boot.lanzaboote.enable = enableSecureBoot;
 
   clan-destiny = {
+    ai-agents.ssh-ca.requester = {
+      enable = true;
+      user = "kal";
+    };
     usergroups.createNormalUsers = familyUserNames;
     vault-client.enable = true;
     # `thinkpad_acpi` takes a free percentage and the EC keeps the pair.

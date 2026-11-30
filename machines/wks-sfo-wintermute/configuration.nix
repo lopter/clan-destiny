@@ -28,6 +28,10 @@ in
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
   clan-destiny = {
+    ai-agents.ssh-ca.requester = {
+      enable = true;
+      user = "kal";
+    };
     usergroups.createNormalUsers = familyUserNames;
     vault-client.enable = true;
     gaming = {
