@@ -24,6 +24,8 @@ let
 
   user = "kal";
 
+  sandboxRunPaths = config.clan-destiny.ai-agents.ssh-ca.requester.sandboxRunPaths;
+
   # Mozilla only ships Widevine for x86_64, so Firefox's GMP downloader has
   # nothing to fetch on aarch64. nixpkgs' widevine-cdm packages the ChromeOS
   # (LaCrOS) arm64 CDM the way AsahiLinux/widevine-installer does (see
@@ -162,9 +164,11 @@ in
             ];
             postBuild = ''
               wrapProgram $out/bin/claude-sandbox \
-                  --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP}
+                  --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP} \
+                  --set CLAUDE_SANDBOX_RUN_PATHS ${lib.escapeShellArg (lib.concatLines sandboxRunPaths)}
               wrapProgram $out/bin/claude-gui-sandbox \
-                  --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP}
+                  --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP} \
+                  --set CLAUDE_SANDBOX_RUN_PATHS ${lib.escapeShellArg (lib.concatLines sandboxRunPaths)}
 
               # claude-sandbox looks its payload up on PATH inside the
               # sandbox (bwrap inherits the environment and binds /nix
@@ -172,6 +176,7 @@ in
               # wrapper's PATH rather than installed in the profile.
               wrapProgram $out/bin/claude-desktop-sandbox \
                   --set SHARED_CLAUDE_TMP ${config.programs.bash.sessionVariables.SHARED_CLAUDE_TMP} \
+                  --set CLAUDE_SANDBOX_RUN_PATHS ${lib.escapeShellArg (lib.concatLines sandboxRunPaths)} \
                   --prefix PATH : ${llm-agents.packages.${system}.claude-desktop}/bin
               rm $out/bin/claude-desktop
 

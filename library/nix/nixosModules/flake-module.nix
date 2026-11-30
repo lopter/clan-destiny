@@ -15,6 +15,7 @@
   };
   flake.nixosModules = {
     acl-watcher = ./acl-watcher.nix;
+    ai-agents-ssh-ca = ./ai-agents-ssh-ca.nix;
     andon = ./andon.nix;
     anki-sync-server = ./anki-sync-server.nix;
     avahi = ./avahi.nix;
