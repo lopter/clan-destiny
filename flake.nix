@@ -316,9 +316,10 @@
                   inputs'.clan-core.packages.clan-cli
                   inputs'.destiny-core.packages.toolbelt
                 ];
-                shellHook = ''
-                  export SOPS_PGP_FP=587982779FC79ED146018F8C4E65D33603D146A6
-                '';
+                shellHook = # bash
+                  ''
+                    export SOPS_PGP_FP=17F4461AB59EB62A3BBE5FFCEF7DEC0DEDAB43D2
+                  '';
               });
             in
             {
