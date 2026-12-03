@@ -170,6 +170,7 @@ in
           ++ (with destiny-core.packages.${system}; [
             scp-untrusted
             ssh-untrusted
+            yubitouch
           ])
           ++ (with llm-agents.packages.${system}; [
             ccusage
