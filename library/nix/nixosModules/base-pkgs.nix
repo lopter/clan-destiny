@@ -39,6 +39,7 @@
       openssh
       openssl
       pciutils
+      picocom
       psmisc
       python3
       ripgrep
