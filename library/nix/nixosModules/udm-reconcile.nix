@@ -23,6 +23,8 @@ let
     (pkgs.formats.json { }).generate
       "udm-routing-policy.json"
       cfg.routingPolicyRules;
+
+  authorizedKeysFile = pkgs.writeText "udm-authorized-keys" (lib.concatLines cfg.authorizedKeys);
 in
 {
   options.clan-destiny.udm-reconcile = {
@@ -58,6 +60,16 @@ in
         directly to how long a deleted rule stays missing. Each machine
         reconciles its own gateway, so there is no shared resource here to
         spread load against.
+      '';
+    };
+    authorizedKeys = lib.mkOption {
+      type = lib.types.listOf lib.types.singleLineStr;
+      default = [ ];
+      description = ''
+        The authorized keys of `user` on the UDM, one for each line. Every
+        run makes the file on the UDM equal to these lines: it removes a key
+        that is not here, and with no line it empties the file. A firmware
+        upgrade wipes the file, and the next run writes it again.
       '';
     };
     routingPolicyRules = lib.mkOption {
@@ -143,6 +155,7 @@ in
           "--host" cfg.targetHost
           "--user" cfg.user
           "--routing-policy-file" routingPolicyFile
+          "--authorized-keys-file" authorizedKeysFile
           "--password-file"
         ]} %d/udm-ssh-password";
         LoadCredential = [ "udm-ssh-password:${vars.files.ssh-password.path}" ];
