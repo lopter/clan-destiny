@@ -92,10 +92,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1795002542,
-        "narHash": "sha256-45FujiQbbjoamCgIuWzW9Fv66odoIZKLoqbRBvMvVxs=",
+        "lastModified": 1795431955,
+        "narHash": "sha256-L3OzvKFMc8UQbrZhyQjRpOD56JmZH1W+d3RyB6qLdYc=",
         "ref": "main",
-        "rev": "88ebb82e0e9eb98b7b046c4635a4090e41288219",
+        "rev": "78d5de23bd56b72b9766673e3b78d64fc852cf30",
         "shallow": true,
         "type": "git",
         "url": "https://git.clan.lol/clan/clan-core"
@@ -164,11 +164,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796153202,
-        "narHash": "sha256-1jkfRQknSD6Pg+K47TrRFRFnDIxFcjKjnH+HOBO0DvU=",
+        "lastModified": 1796415039,
+        "narHash": "sha256-jb0RVsiZrcV/6rtV0kbqVY1OCBabDpScmVdrnlzDFJE=",
         "ref": "wip",
-        "rev": "9466f44daadb39649201758a0ff739fdf673d9db",
-        "revCount": 333,
+        "rev": "70cc59b435ff6b24c01000b9fddfc6a3448fe6c3",
+        "revCount": 337,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/destiny-config"
       },
@@ -191,11 +191,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796082525,
-        "narHash": "sha256-oBp2+ps4AkSZszuxvfw1YFloxIwvD1y+ZeuZxNfHcQs=",
+        "lastModified": 1796414475,
+        "narHash": "sha256-bs7aZvBmRk7ohCTN7/cT+cZx1VwJusdWv9zmvrtcV/w=",
         "ref": "wip",
-        "rev": "78ec7c94491fab3f1d2fb8e8076b8e4aaa531e6b",
-        "revCount": 373,
+        "rev": "8f2de1eeb2f11c499a8f44bd8390acbce082a5b9",
+        "revCount": 375,
         "type": "git",
         "url": "ssh://gitolite@gitolite.kalessin.fr/destiny-core"
       },
